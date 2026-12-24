@@ -1,0 +1,11 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "PeerMe",
+    "NSPhotoLibraryUsageDescription": "PeerMe нужен доступ к фото, чтобы вы могли добавить фотографию профиля, по которой однокурсники узнают вас в кампусе.",
+    "NSLocationWhenInUseUsageDescription": "PeerMe позже сможет использовать ваше местоположение для отметки в кампусе. Внутренний GPS не считается точным местом.",
+    "NSCameraUsageDescription": "PeerMe позже сможет использовать камеру для QR-отметки в кампусе."
+  },
+  "android": {
+    "app_name": "PeerMe"
+  }
+}

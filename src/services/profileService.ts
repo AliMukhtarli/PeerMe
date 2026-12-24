@@ -25,7 +25,7 @@ export async function completeStudentProfile(params: {
     : params.existingAvatarPath;
 
   if (!avatarPath) {
-    throw new Error('Add a profile photo to continue.');
+    throw new Error('validation.photoRequired');
   }
 
   return updateProfile(params.userId, {

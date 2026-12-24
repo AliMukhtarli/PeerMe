@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BrandMark } from '@/components/layout/BrandMark';
+import { LanguageSelector } from '@/components/ui/LanguageSelector';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { useBreakpoint } from '@/hooks/useBreakpoint';
 import { maxContentWidth, useTheme } from '@/theme';
@@ -27,6 +28,7 @@ export function AuthFormLayout({ children }: PropsWithChildren) {
         <BrandMark />
         <ThemeToggle />
       </View>
+      <LanguageSelector />
       {children}
     </View>
   );

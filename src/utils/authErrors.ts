@@ -1,11 +1,12 @@
 import { isAuthApiError } from '@supabase/supabase-js';
 
+import type { TranslationKey } from '@/i18n';
 import { getErrorMessage } from '@/utils/errors';
 
 export type LoginFailureAction = 'signup' | 'verify';
 
 export type LoginFailure = {
-  message: string;
+  messageKey: TranslationKey;
   action?: LoginFailureAction;
 };
 
@@ -28,7 +29,7 @@ export function getLoginFailure(error: unknown): LoginFailure {
 
   if (code === 'email_not_confirmed' || rawMessage.includes('email not confirmed')) {
     return {
-      message: 'Confirm your Holberton email before signing in. Open the verification link, then try again.',
+      messageKey: 'errors.loginUnconfirmed',
       action: 'verify',
     };
   }
@@ -39,24 +40,24 @@ export function getLoginFailure(error: unknown): LoginFailure {
     rawMessage.includes('invalid credentials')
   ) {
     return {
-      message: "We couldn't sign you in. Check your email and password, or create an account.",
+      messageKey: 'errors.loginInvalid',
       action: 'signup',
     };
   }
 
   if (code === 'over_request_rate_limit' || code === 'over_email_send_rate_limit') {
     return {
-      message: 'Too many sign-in attempts. Wait a few minutes and try again.',
+      messageKey: 'errors.loginRateLimit',
     };
   }
 
   if (code === 'user_banned') {
     return {
-      message: 'This account cannot sign in right now. Contact campus staff if you need help.',
+      messageKey: 'errors.loginBanned',
     };
   }
 
   return {
-    message: "We couldn't sign you in. Please try again.",
+    messageKey: 'errors.loginFailed',
   };
 }

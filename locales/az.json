@@ -1,0 +1,11 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "PeerMe",
+    "NSPhotoLibraryUsageDescription": "PeerMe-yə kampusda həmyaşıdların sizi tanıması üçün profil fotoşəkli əlavə etmək üçün foto icazəsi lazımdır.",
+    "NSLocationWhenInUseUsageDescription": "PeerMe kampus qeydiyyatını dəstəkləmək üçün sonra məkanınızdan istifadə edə bilər. Daxili GPS dəqiq oturacaq kimi qəbul edilmir.",
+    "NSCameraUsageDescription": "PeerMe QR kampus qeydiyyatı üçün sonra kameradan istifadə edə bilər."
+  },
+  "android": {
+    "app_name": "PeerMe"
+  }
+}

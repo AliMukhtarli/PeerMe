@@ -23,9 +23,9 @@ async function uriToDataUrl(uri: string, mimeType: string): Promise<string> {
         return;
       }
 
-      reject(new Error('Unable to keep the selected profile photo.'));
+      reject(new Error('errors.keepPhoto'));
     };
-    reader.onerror = () => reject(new Error('Unable to keep the selected profile photo.'));
+    reader.onerror = () => reject(new Error('errors.keepPhoto'));
     reader.readAsDataURL(blob.type ? blob : new Blob([blob], { type: mimeType }));
   });
 }

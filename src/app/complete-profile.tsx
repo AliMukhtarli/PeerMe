@@ -7,16 +7,19 @@ import { AppText } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { LoadingState } from '@/components/ui/Feedback';
+import { LanguageSelector } from '@/components/ui/LanguageSelector';
 import { PhotoPickerField } from '@/features/auth/PhotoPickerField';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { useI18n } from '@/i18n';
 import { clearPendingAvatar, loadPendingAvatar } from '@/services/pendingAvatarService';
 import { completeStudentProfile, resolveAvatarUrl, saveProfileAvatar } from '@/services/profileService';
 import { useTheme } from '@/theme';
-import { getErrorMessage } from '@/utils/errors';
+import { localizeError } from '@/utils/errors';
 
 export default function CompleteProfileScreen() {
   const { user, profile, refreshProfile } = useAuth();
   const { spacing } = useTheme();
+  const { t } = useI18n();
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [photoMime, setPhotoMime] = useState('image/jpeg');
   const [photoChanged, setPhotoChanged] = useState(false);
@@ -65,7 +68,7 @@ export default function CompleteProfileScreen() {
         }
       } catch (hydrateError) {
         if (mounted) {
-          setError(getErrorMessage(hydrateError, 'Unable to load your profile photo.'));
+          setError(localizeError(hydrateError, t, 'errors.loadPhoto'));
         }
       } finally {
         if (mounted) {
@@ -79,7 +82,7 @@ export default function CompleteProfileScreen() {
     return () => {
       mounted = false;
     };
-  }, [profile, refreshProfile, user?.id]);
+  }, [profile, refreshProfile, t, user?.id]);
 
   async function handleSubmit() {
     if (!user?.id) {
@@ -87,7 +90,7 @@ export default function CompleteProfileScreen() {
     }
 
     if (!photoUri && !existingAvatarPath) {
-      setError('Add a profile photo to continue.');
+      setError(t('validation.photoRequired'));
       return;
     }
 
@@ -104,15 +107,16 @@ export default function CompleteProfileScreen() {
       await refreshProfile();
       router.replace('/');
     } catch (submitError) {
-      setError(getErrorMessage(submitError, 'Unable to save your profile photo.'));
+      setError(localizeError(submitError, t, 'errors.savePhoto'));
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <Screen title="Finish your profile" subtitle="Peers identify each other by photo on campus">
-      {hydrating ? <LoadingState label="Loading your profile photo" /> : null}
+    <Screen title={t('profile.finishTitle')} subtitle={t('profile.finishSubtitle')}>
+      <LanguageSelector />
+      {hydrating ? <LoadingState label={t('profile.loadingPhoto')} /> : null}
       <View style={{ gap: spacing.md }}>
         <PhotoPickerField
           uri={photoUri}
@@ -125,16 +129,16 @@ export default function CompleteProfileScreen() {
         />
         {existingAvatarPath && !photoChanged ? (
           <AppText variant="caption" tone="secondary">
-            Your registration photo is already saved. You can keep it or choose a different one.
+            {t('profile.photoSavedHint')}
           </AppText>
         ) : null}
-        <Input label="Short bio" value={bio} onChangeText={setBio} multiline />
+        <Input label={t('profile.shortBio')} value={bio} onChangeText={setBio} multiline />
         {error ? (
           <AppText variant="caption" tone="danger">
             {error}
           </AppText>
         ) : null}
-        <Button label="Save profile" loading={loading} onPress={() => void handleSubmit()} />
+        <Button label={t('profile.saveProfile')} loading={loading} onPress={() => void handleSubmit()} />
       </View>
     </Screen>
   );

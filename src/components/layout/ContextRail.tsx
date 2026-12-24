@@ -7,17 +7,19 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState, LoadingState } from '@/components/ui/Feedback';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { useI18n } from '@/i18n';
 import { fetchCampusPresence } from '@/repositories/campusRepository';
 import { fetchStudySessions } from '@/repositories/studyRepository';
 import type { StudySession } from '@/types/database';
 import { rightRailWidth, useTheme } from '@/theme';
-import { getErrorMessage } from '@/utils/errors';
+import { localizeError } from '@/utils/errors';
 import { getProfileDisplayName } from '@/utils/profile';
 
 export function ContextRail() {
   const pathname = usePathname();
   const { profile } = useAuth();
   const { colors, spacing } = useTheme();
+  const { t, formatDateTime } = useI18n();
   const isCampus = pathname.startsWith('/campus');
   const isStudy = pathname.startsWith('/study');
   const isMessages = pathname.startsWith('/messages');
@@ -48,7 +50,7 @@ export function ContextRail() {
         setError(null);
       } catch (loadError) {
         if (mounted) {
-          setError(getErrorMessage(loadError, 'Unable to load campus context.'));
+          setError(localizeError(loadError, t, 'errors.loadCampusContext'));
         }
       } finally {
         if (mounted) {
@@ -62,7 +64,7 @@ export function ContextRail() {
     return () => {
       mounted = false;
     };
-  }, [pathname]);
+  }, [pathname, t]);
 
   return (
     <View
@@ -85,19 +87,19 @@ export function ContextRail() {
       {showProfile ? (
         <Card>
           <View style={{ gap: spacing.xs }}>
-            <AppText variant="heading">Your profile</AppText>
-            <AppText variant="bodyMedium">{getProfileDisplayName(profile)}</AppText>
+            <AppText variant="heading">{t('rail.yourProfile')}</AppText>
+            <AppText variant="bodyMedium">{getProfileDisplayName(profile, t('app.studentFallback'))}</AppText>
             <AppText variant="caption" tone="secondary">
-              {profile?.bio || 'Add a short bio so peers know how you like to learn.'}
+              {profile?.bio || t('profile.bioPlaceholder')}
             </AppText>
           </View>
         </Card>
       ) : null}
 
-      {loading && (showCampus || showSessions) ? <LoadingState label="Loading campus context" /> : null}
+      {loading && (showCampus || showSessions) ? <LoadingState label={t('rail.loading')} /> : null}
       {error && (showCampus || showSessions) ? (
         <Card>
-          <EmptyState title="Campus context unavailable" description={error} />
+          <EmptyState title={t('rail.unavailable')} description={error} />
         </Card>
       ) : null}
 
@@ -106,33 +108,30 @@ export function ContextRail() {
           {showCampus ? (
             <Card>
               <View style={{ gap: spacing.sm }}>
-                <AppText variant="heading">Campus activity</AppText>
-                <AppText tone="secondary">{onCampusCount} students checked in</AppText>
-                <AppText tone="secondary">{availableCount} available for help</AppText>
-                <Button label="Open campus" variant="secondary" onPress={() => router.push('/campus')} />
+                <AppText variant="heading">{t('rail.campusActivity')}</AppText>
+                <AppText tone="secondary">{t('rail.studentsCheckedIn', { count: onCampusCount })}</AppText>
+                <AppText tone="secondary">{t('rail.availableForHelp', { count: availableCount })}</AppText>
+                <Button label={t('common.openCampus')} variant="secondary" onPress={() => router.push('/campus')} />
               </View>
             </Card>
           ) : null}
           {showSessions ? (
             <Card>
               <View style={{ gap: spacing.sm }}>
-                <AppText variant="heading">Upcoming sessions</AppText>
+                <AppText variant="heading">{t('rail.upcomingSessions')}</AppText>
                 {sessions.length === 0 ? (
-                  <EmptyState
-                    title="No upcoming sessions"
-                    description="Student-created study sessions will appear here when they are scheduled."
-                  />
+                  <EmptyState title={t('rail.noSessionsTitle')} description={t('rail.noSessionsBody')} />
                 ) : (
                   sessions.map((session) => (
                     <View key={session.id} style={{ gap: spacing.xxs }}>
                       <AppText variant="bodyMedium">{session.title}</AppText>
                       <AppText variant="caption" tone="secondary">
-                        {new Date(session.starts_at).toLocaleString()}
+                        {formatDateTime(session.starts_at)}
                       </AppText>
                     </View>
                   ))
                 )}
-                <Button label="Open study" variant="ghost" onPress={() => router.push('/study')} />
+                <Button label={t('common.openStudy')} variant="ghost" onPress={() => router.push('/study')} />
               </View>
             </Card>
           ) : null}

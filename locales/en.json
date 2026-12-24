@@ -1,0 +1,11 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "PeerMe",
+    "NSPhotoLibraryUsageDescription": "PeerMe needs photo access so you can add a profile picture that peers can recognize on campus.",
+    "NSLocationWhenInUseUsageDescription": "PeerMe can use your location later to support campus check-in. Indoor GPS is not treated as exact seating.",
+    "NSCameraUsageDescription": "PeerMe can use the camera later for QR campus check-in."
+  },
+  "android": {
+    "app_name": "PeerMe"
+  }
+}

@@ -4,32 +4,34 @@ import { Platform, Pressable, View } from 'react-native';
 
 import { BrandMark } from '@/components/layout/BrandMark';
 import { AppText } from '@/components/ui/AppText';
+import { LanguageSelector } from '@/components/ui/LanguageSelector';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
+import { useI18n, type TranslationKey } from '@/i18n';
 import { sidebarWidth, useTheme } from '@/theme';
 
 const NAV_ITEMS = [
-  { href: '/' as const, label: 'Home', icon: 'home-outline' as const, match: (path: string) => path === '/' },
+  { href: '/' as const, labelKey: 'nav.home' as TranslationKey, icon: 'home-outline' as const, match: (path: string) => path === '/' },
   {
     href: '/campus' as const,
-    label: 'Campus',
+    labelKey: 'nav.campus' as TranslationKey,
     icon: 'business-outline' as const,
     match: (path: string) => path.startsWith('/campus'),
   },
   {
     href: '/messages' as const,
-    label: 'Messages',
+    labelKey: 'nav.messages' as TranslationKey,
     icon: 'chatbubble-ellipses-outline' as const,
     match: (path: string) => path.startsWith('/messages'),
   },
   {
     href: '/study' as const,
-    label: 'Study',
+    labelKey: 'nav.study' as TranslationKey,
     icon: 'people-outline' as const,
     match: (path: string) => path.startsWith('/study'),
   },
   {
     href: '/profile' as const,
-    label: 'Profile',
+    labelKey: 'nav.profile' as TranslationKey,
     icon: 'person-outline' as const,
     match: (path: string) => path.startsWith('/profile'),
   },
@@ -38,6 +40,7 @@ const NAV_ITEMS = [
 export function DesktopSidebar() {
   const pathname = usePathname();
   const { colors, radius, spacing } = useTheme();
+  const { t } = useI18n();
 
   return (
     <View
@@ -83,15 +86,16 @@ export function DesktopSidebar() {
                 variant="bodyMedium"
                 tone={active ? 'primary' : 'secondary'}
                 style={active ? { color: colors.primary } : undefined}>
-                {item.label}
+                {t(item.labelKey)}
               </AppText>
             </Pressable>
           );
         })}
       </View>
       <View style={{ marginTop: 'auto', gap: spacing.sm }}>
+        <LanguageSelector />
         <AppText variant="caption" tone="secondary">
-          Appearance
+          {t('nav.appearance')}
         </AppText>
         <ThemeToggle />
       </View>

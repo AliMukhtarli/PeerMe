@@ -4,14 +4,17 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BrandMark } from '@/components/layout/BrandMark';
 import { AppText } from '@/components/ui/AppText';
 import { Card } from '@/components/ui/Card';
+import { LanguageSelector } from '@/components/ui/LanguageSelector';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { getMissingConfigKeys } from '@/config/env';
 import { useBreakpoint } from '@/hooks/useBreakpoint';
+import { useI18n } from '@/i18n';
 import { maxContentWidth, useTheme } from '@/theme';
 
 export function ConfigRequiredScreen() {
   const { colors, spacing } = useTheme();
   const { isDesktop } = useBreakpoint();
+  const { t } = useI18n();
   const missing = getMissingConfigKeys();
 
   return (
@@ -29,13 +32,11 @@ export function ConfigRequiredScreen() {
         <BrandMark />
         <ThemeToggle />
       </View>
+      <LanguageSelector />
       <Card>
         <View style={{ gap: spacing.sm }}>
-          <AppText variant="heading">Backend configuration required</AppText>
-          <AppText tone="secondary">
-            PeerMe uses real Supabase authentication. Add the missing environment values, restart Expo, and sign in with a
-            Holberton student account. Mock authentication is not available.
-          </AppText>
+          <AppText variant="heading">{t('auth.configTitle')}</AppText>
+          <AppText tone="secondary">{t('auth.configBody')}</AppText>
           {missing.map((key) => (
             <AppText key={key} variant="caption">
               {key}

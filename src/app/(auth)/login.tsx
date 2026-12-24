@@ -6,6 +6,7 @@ import { AppText } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { AuthFormLayout } from '@/features/auth/AuthFormLayout';
+import { useI18n, type TranslationKey } from '@/i18n';
 import { signInWithEmail } from '@/services/authService';
 import { useTheme } from '@/theme';
 import { getLoginFailure, type LoginFailureAction } from '@/utils/authErrors';
@@ -13,9 +14,10 @@ import { validateEmail, validatePassword } from '@/utils/validation';
 
 export default function LoginScreen() {
   const { spacing } = useTheme();
+  const { t } = useI18n();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [errors, setErrors] = useState<{ email?: string; password?: string; form?: string }>({});
+  const [errors, setErrors] = useState<{ email?: TranslationKey; password?: TranslationKey; form?: TranslationKey }>({});
   const [failureAction, setFailureAction] = useState<LoginFailureAction | undefined>();
   const [loading, setLoading] = useState(false);
 
@@ -37,7 +39,7 @@ export default function LoginScreen() {
       router.replace('/');
     } catch (error) {
       const failure = getLoginFailure(error);
-      setErrors({ form: failure.message });
+      setErrors({ form: failure.messageKey });
       setFailureAction(failure.action);
     } finally {
       setLoading(false);
@@ -47,49 +49,49 @@ export default function LoginScreen() {
   return (
     <AuthFormLayout>
       <View style={{ gap: spacing.xs }}>
-        <AppText variant="title">Sign in</AppText>
-        <AppText tone="secondary">Holberton students only. Use your campus email to enter PeerMe.</AppText>
+        <AppText variant="title">{t('auth.signIn')}</AppText>
+        <AppText tone="secondary">{t('auth.signInSubtitle')}</AppText>
       </View>
       <Input
-        label="Holberton email"
+        label={t('auth.holbertonEmail')}
         autoCapitalize="none"
         keyboardType="email-address"
         autoComplete="email"
         value={email}
         onChangeText={setEmail}
-        error={errors.email}
+        error={errors.email ? t(errors.email) : undefined}
       />
       <Input
-        label="Password"
+        label={t('auth.password')}
         secureTextEntry
         autoComplete="password"
         value={password}
         onChangeText={setPassword}
-        error={errors.password}
+        error={errors.password ? t(errors.password) : undefined}
       />
       {errors.form ? (
         <View style={{ gap: spacing.sm }}>
           <AppText variant="caption" tone="danger">
-            {errors.form}
+            {t(errors.form)}
           </AppText>
           {failureAction === 'signup' ? (
-            <Button label="Create an account" variant="secondary" onPress={() => router.push('/register')} />
+            <Button label={t('auth.createAccount')} variant="secondary" onPress={() => router.push('/register')} />
           ) : null}
           {failureAction === 'verify' ? (
             <Button
-              label="Verify email"
+              label={t('auth.verifyEmail')}
               variant="secondary"
               onPress={() => router.push({ pathname: '/verify-email', params: { email } })}
             />
           ) : null}
         </View>
       ) : null}
-      <Button label="Sign in" loading={loading} onPress={() => void handleSubmit()} />
+      <Button label={t('auth.signIn')} loading={loading} onPress={() => void handleSubmit()} />
       <Link href="/forgot-password">
-        <AppText tone="secondary">Forgot password?</AppText>
+        <AppText tone="secondary">{t('auth.forgotPassword')}</AppText>
       </Link>
       <Link href="/register">
-        <AppText>Create a student account</AppText>
+        <AppText>{t('auth.createAccountLink')}</AppText>
       </Link>
     </AuthFormLayout>
   );

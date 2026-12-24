@@ -8,6 +8,7 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 
 import { AuthProvider, isEmailVerified, isProfileReady, useAuth } from '@/features/auth/AuthProvider';
+import { I18nProvider } from '@/i18n';
 import { brand } from '@/theme/tokens';
 import { ThemeProvider, useTheme } from '@/theme';
 import '@/global.css';
@@ -81,9 +82,11 @@ export default function RootLayout() {
 
   return (
     <ThemeProvider>
-      <AuthProvider>
-        <RootNavigator />
-      </AuthProvider>
+      <I18nProvider>
+        <AuthProvider>
+          <RootNavigator />
+        </AuthProvider>
+      </I18nProvider>
     </ThemeProvider>
   );
 }

@@ -9,15 +9,17 @@ import { Input } from '@/components/ui/Input';
 import { EDUCATION_PROGRAMS, type EducationProgramSlug } from '@/config/app';
 import { AuthFormLayout } from '@/features/auth/AuthFormLayout';
 import { PhotoPickerField } from '@/features/auth/PhotoPickerField';
+import { useI18n, type TranslationKey } from '@/i18n';
 import { signUpStudent } from '@/services/authService';
 import { savePendingAvatar } from '@/services/pendingAvatarService';
 import { completeStudentProfile } from '@/services/profileService';
 import { useTheme } from '@/theme';
-import { getErrorMessage } from '@/utils/errors';
+import { localizeError } from '@/utils/errors';
 import { validateEmail, validatePassword, validateProgram, validateRequiredName } from '@/utils/validation';
 
 export default function RegisterScreen() {
   const { spacing } = useTheme();
+  const { t } = useI18n();
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
@@ -25,17 +27,25 @@ export default function RegisterScreen() {
   const [program, setProgram] = useState<EducationProgramSlug | ''>('');
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [photoMime, setPhotoMime] = useState('image/jpeg');
-  const [errors, setErrors] = useState<Record<string, string | undefined>>({});
+  const [errors, setErrors] = useState<Record<string, TranslationKey | string | undefined>>({});
   const [loading, setLoading] = useState(false);
+
+  function translateMaybe(value: TranslationKey | string | undefined): string | undefined {
+    if (!value) {
+      return undefined;
+    }
+
+    return value.includes('.') ? t(value as TranslationKey) : value;
+  }
 
   async function handleSubmit() {
     const nextErrors = {
-      firstName: validateRequiredName(firstName, 'first name'),
-      lastName: validateRequiredName(lastName, 'last name'),
+      firstName: validateRequiredName(firstName, 'firstName'),
+      lastName: validateRequiredName(lastName, 'lastName'),
       email: validateEmail(email),
       password: validatePassword(password),
-      program: program ? undefined : 'Select your education program.',
-      photo: photoUri ? undefined : 'Add a profile photo.',
+      program: program ? undefined : ('validation.programRequired' as const),
+      photo: photoUri ? undefined : ('validation.photoRequired' as const),
     };
     setErrors(nextErrors);
 
@@ -66,7 +76,7 @@ export default function RegisterScreen() {
       await savePendingAvatar(photoUri, photoMime);
       router.replace({ pathname: '/verify-email', params: { email } });
     } catch (error) {
-      setErrors({ form: getErrorMessage(error, 'Unable to create your account.') });
+      setErrors({ form: localizeError(error, t, 'errors.createAccount') });
     } finally {
       setLoading(false);
     }
@@ -75,23 +85,39 @@ export default function RegisterScreen() {
   return (
     <AuthFormLayout>
       <View style={{ gap: spacing.xs }}>
-        <AppText variant="title">Join PeerMe</AppText>
-        <AppText tone="secondary">Create your Holberton student profile. A photo is required.</AppText>
+        <AppText variant="title">{t('auth.joinTitle')}</AppText>
+        <AppText tone="secondary">{t('auth.joinSubtitle')}</AppText>
       </View>
-      <Input label="First name" value={firstName} onChangeText={setFirstName} error={errors.firstName} />
-      <Input label="Last name" value={lastName} onChangeText={setLastName} error={errors.lastName} />
       <Input
-        label="Holberton email"
+        label={t('auth.firstName')}
+        value={firstName}
+        onChangeText={setFirstName}
+        error={translateMaybe(errors.firstName)}
+      />
+      <Input
+        label={t('auth.lastName')}
+        value={lastName}
+        onChangeText={setLastName}
+        error={translateMaybe(errors.lastName)}
+      />
+      <Input
+        label={t('auth.holbertonEmail')}
         autoCapitalize="none"
         keyboardType="email-address"
         value={email}
         onChangeText={setEmail}
-        error={errors.email}
+        error={translateMaybe(errors.email)}
       />
-      <Input label="Password" secureTextEntry value={password} onChangeText={setPassword} error={errors.password} />
+      <Input
+        label={t('auth.password')}
+        secureTextEntry
+        value={password}
+        onChangeText={setPassword}
+        error={translateMaybe(errors.password)}
+      />
       <View style={{ gap: spacing.xs }}>
         <AppText variant="label" tone="secondary">
-          Education program
+          {t('auth.educationProgram')}
         </AppText>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
           {EDUCATION_PROGRAMS.map((item) => (
@@ -105,14 +131,14 @@ export default function RegisterScreen() {
         </View>
         {errors.program ? (
           <AppText variant="caption" tone="danger">
-            {errors.program}
+            {translateMaybe(errors.program)}
           </AppText>
         ) : null}
       </View>
       <PhotoPickerField
         uri={photoUri}
         name={`${firstName} ${lastName}`.trim()}
-        error={errors.photo}
+        error={translateMaybe(errors.photo)}
         onChange={(uri, mimeType) => {
           setPhotoUri(uri);
           setPhotoMime(mimeType);
@@ -121,12 +147,12 @@ export default function RegisterScreen() {
       />
       {errors.form ? (
         <AppText variant="caption" tone="danger">
-          {errors.form}
+          {translateMaybe(errors.form)}
         </AppText>
       ) : null}
-      <Button label="Create account" loading={loading} onPress={() => void handleSubmit()} />
+      <Button label={t('auth.createAccountButton')} loading={loading} onPress={() => void handleSubmit()} />
       <Link href="/login">
-        <AppText tone="secondary">Already have an account? Sign in</AppText>
+        <AppText tone="secondary">{t('auth.alreadyHaveAccount')}</AppText>
       </Link>
     </AuthFormLayout>
   );

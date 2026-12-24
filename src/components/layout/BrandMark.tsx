@@ -1,7 +1,8 @@
 import { View } from 'react-native';
 
 import { AppText } from '@/components/ui/AppText';
-import { APP_NAME, APP_TAGLINE } from '@/config/app';
+import { APP_NAME } from '@/config/app';
+import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme';
 
 type BrandMarkProps = {
@@ -10,6 +11,7 @@ type BrandMarkProps = {
 
 export function BrandMark({ compact = false }: BrandMarkProps) {
   const { colors, radius, spacing } = useTheme();
+  const { t } = useI18n();
 
   return (
     <View style={{ gap: spacing.sm }}>
@@ -31,7 +33,7 @@ export function BrandMark({ compact = false }: BrandMarkProps) {
           <AppText variant={compact ? 'heading' : 'display'}>{APP_NAME}</AppText>
           {compact ? null : (
             <AppText variant="caption" tone="secondary">
-              {APP_TAGLINE}
+              {t('app.tagline')}
             </AppText>
           )}
         </View>

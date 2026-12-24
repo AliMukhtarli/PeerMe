@@ -9,16 +9,16 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/Feedback';
-import { APP_NAME } from '@/config/app';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useBreakpoint } from '@/hooks/useBreakpoint';
+import { useI18n } from '@/i18n';
 import { fetchCampusPresence, fetchOwnPresence } from '@/repositories/campusRepository';
 import { fetchConversations } from '@/repositories/messageRepository';
 import { fetchProfilesByIds } from '@/repositories/profileRepository';
 import { fetchStudySessions } from '@/repositories/studyRepository';
 import type { CampusPresence, Conversation, Profile, StudySession } from '@/types/database';
 import { useTheme } from '@/theme';
-import { getErrorMessage } from '@/utils/errors';
+import { localizeError } from '@/utils/errors';
 import { getProfileDisplayName } from '@/utils/profile';
 
 type HomeData = {
@@ -53,6 +53,8 @@ export function HomeDashboard() {
   const { profile, user } = useAuth();
   const { spacing } = useTheme();
   const { isDesktop } = useBreakpoint();
+  const { t, formatDateTime } = useI18n();
+  const studentFallback = t('app.studentFallback');
   const firstName = profile?.first_name ?? 'there';
   const [data, setData] = useState<HomeData | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -78,7 +80,7 @@ export function HomeDashboard() {
         }
       } catch (loadError) {
         if (mounted) {
-          setError(getErrorMessage(loadError, 'Unable to load your campus dashboard.'));
+          setError(localizeError(loadError, t, 'errors.loadDashboard'));
         }
       } finally {
         if (mounted) {
@@ -92,16 +94,16 @@ export function HomeDashboard() {
     return () => {
       mounted = false;
     };
-  }, [user?.id, reloadKey]);
+  }, [user?.id, reloadKey, t]);
 
   const availableForHelp = data?.onCampus.filter((item) => item.availability_status === 'available_for_help').length ?? 0;
 
   return (
-    <Screen title={`Welcome, ${firstName}`} subtitle={`${APP_NAME} campus dashboard`}>
-      {loading ? <LoadingState label="Loading campus activity" /> : null}
+    <Screen title={t('home.welcome', { name: firstName })} subtitle={t('home.subtitle')}>
+      {loading ? <LoadingState label={t('home.loading')} /> : null}
       {error ? (
         <ErrorState
-          title="Dashboard unavailable"
+          title={t('home.unavailable')}
           description={error}
           onRetry={() => {
             setLoading(true);
@@ -114,30 +116,28 @@ export function HomeDashboard() {
         <>
           <Card>
             <View style={{ gap: spacing.sm }}>
-              <AppText variant="heading">Your campus status</AppText>
+              <AppText variant="heading">{t('home.statusTitle')}</AppText>
               <Badge
-                label={data.ownPresence?.is_on_campus ? 'Checked in on campus' : 'Not checked in'}
+                label={data.ownPresence?.is_on_campus ? t('home.checkedIn') : t('home.notCheckedIn')}
                 tone={data.ownPresence?.is_on_campus ? 'success' : 'neutral'}
               />
               <AppText tone="secondary">
-                {data.ownPresence?.is_on_campus
-                  ? 'Peers can see that you are on campus. Update your availability from the Campus tab.'
-                  : 'Check in from Campus when you arrive. PeerMe does not invent indoor GPS positions.'}
+                {data.ownPresence?.is_on_campus ? t('home.checkedInBody') : t('home.notCheckedInBody')}
               </AppText>
-              <Button label="Open campus" onPress={() => router.push('/campus')} />
+              <Button label={t('common.openCampus')} onPress={() => router.push('/campus')} />
             </View>
           </Card>
 
           <View style={{ flexDirection: 'row', gap: spacing.sm }}>
             <Card style={{ flex: 1 }}>
               <AppText variant="caption" tone="secondary">
-                On campus
+                {t('home.onCampus')}
               </AppText>
               <AppText variant="display">{data.onCampus.length}</AppText>
             </Card>
             <Card style={{ flex: 1 }}>
               <AppText variant="caption" tone="secondary">
-                Available for help
+                {t('home.availableForHelp')}
               </AppText>
               <AppText variant="display">{availableForHelp}</AppText>
             </Card>
@@ -146,20 +146,17 @@ export function HomeDashboard() {
           <View style={{ flexDirection: isDesktop ? 'row' : 'column', gap: spacing.md, alignItems: 'stretch' }}>
             <Card style={{ flex: 1 }}>
               <View style={{ gap: spacing.md }}>
-                <AppText variant="heading">Peers ready to help</AppText>
+                <AppText variant="heading">{t('home.helpersTitle')}</AppText>
                 {data.helpers.length === 0 ? (
-                  <EmptyState
-                    title="No helpers checked in"
-                    description="When classmates mark themselves available for help and check in on campus, they will appear here."
-                  />
+                  <EmptyState title={t('home.noHelpersTitle')} description={t('home.noHelpersBody')} />
                 ) : (
                   data.helpers.map((peer) => (
                     <View key={peer.id} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-                      <Avatar name={getProfileDisplayName(peer)} />
+                      <Avatar name={getProfileDisplayName(peer, studentFallback)} />
                       <View style={{ flex: 1 }}>
-                        <AppText variant="bodyMedium">{getProfileDisplayName(peer)}</AppText>
+                        <AppText variant="bodyMedium">{getProfileDisplayName(peer, studentFallback)}</AppText>
                         <AppText variant="caption" tone="secondary">
-                          Available for help
+                          {t('home.availableForHelp')}
                         </AppText>
                       </View>
                     </View>
@@ -170,41 +167,37 @@ export function HomeDashboard() {
 
             <Card style={{ flex: 1 }}>
               <View style={{ gap: spacing.md }}>
-                <AppText variant="heading">Upcoming study sessions</AppText>
+                <AppText variant="heading">{t('home.sessionsTitle')}</AppText>
                 {data.sessions.length === 0 ? (
-                  <EmptyState
-                    title="No study sessions yet"
-                    description="Create a session when you want peers to join you for a topic, project, or exam review."
-                  />
+                  <EmptyState title={t('home.noSessionsTitle')} description={t('home.noSessionsBody')} />
                 ) : (
                   data.sessions.map((session) => (
                     <View key={session.id} style={{ gap: spacing.xxs }}>
                       <AppText variant="bodyMedium">{session.title}</AppText>
                       <AppText variant="caption" tone="secondary">
-                        {session.topic} · {new Date(session.starts_at).toLocaleString()}
+                        {session.topic} · {formatDateTime(session.starts_at)}
                       </AppText>
                     </View>
                   ))
                 )}
-                <Button label="Open study" variant="secondary" onPress={() => router.push('/study')} />
+                <Button label={t('common.openStudy')} variant="secondary" onPress={() => router.push('/study')} />
               </View>
             </Card>
           </View>
 
           <Card>
             <View style={{ gap: spacing.sm }}>
-              <AppText variant="heading">Messages</AppText>
+              <AppText variant="heading">{t('home.messagesTitle')}</AppText>
               {data.conversations.length === 0 ? (
-                <EmptyState
-                  title="No conversations yet"
-                  description="Direct and group chats will show up here after you start talking with classmates."
-                />
+                <EmptyState title={t('home.noConversationsTitle')} description={t('home.noConversationsBody')} />
               ) : (
                 <AppText tone="secondary">
-                  You have {data.conversations.length} conversation{data.conversations.length === 1 ? '' : 's'}.
+                  {t(data.conversations.length === 1 ? 'home.conversationCount' : 'home.conversationCountPlural', {
+                    count: data.conversations.length,
+                  })}
                 </AppText>
               )}
-              <Button label="Open messages" variant="ghost" onPress={() => router.push('/messages')} />
+              <Button label={t('common.openMessages')} variant="ghost" onPress={() => router.push('/messages')} />
             </View>
           </Card>
         </>
