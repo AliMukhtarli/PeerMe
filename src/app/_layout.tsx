@@ -1,18 +1,89 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
+import { DMSans_400Regular, DMSans_500Medium, DMSans_600SemiBold } from '@expo-google-fonts/dm-sans';
+import { Outfit_600SemiBold, Outfit_700Bold } from '@expo-google-fonts/outfit';
+import { useFonts } from 'expo-font';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavigationThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { View } from 'react-native';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { AuthProvider, isEmailVerified, isProfileReady, useAuth } from '@/features/auth/AuthProvider';
+import { brand } from '@/theme/tokens';
+import { ThemeProvider, useTheme } from '@/theme';
+import '@/global.css';
 
 SplashScreen.preventAutoHideAsync();
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+function RootNavigator() {
+  const { colors, scheme } = useTheme();
+  const { isConfigured, isLoading, session, user, profile, profileError } = useAuth();
+  const signedIn = Boolean(session);
+  const verified = isEmailVerified(user);
+  const profileReady = isProfileReady(profile);
+  const authSettled = !isLoading;
+
+  useEffect(() => {
+    if (!isLoading) {
+      void SplashScreen.hideAsync();
+    }
+  }, [isLoading]);
+
+  const navigationTheme = scheme === 'dark' ? DarkTheme : DefaultTheme;
+
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
+    <NavigationThemeProvider
+      value={{
+        ...navigationTheme,
+        colors: {
+          ...navigationTheme.colors,
+          background: colors.background,
+          card: colors.backgroundElevated,
+          text: colors.text,
+          border: colors.border,
+          primary: colors.primary,
+        },
+      }}>
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
+        <Stack.Screen name="index" />
+        <Stack.Protected
+          guard={authSettled && (!isConfigured || !signedIn || !verified)}
+          redirectTo="index">
+          <Stack.Screen name="(auth)" />
+        </Stack.Protected>
+        <Stack.Protected
+          guard={authSettled && isConfigured && signedIn && verified && !profileReady && !profileError}
+          redirectTo="index">
+          <Stack.Screen name="complete-profile" />
+        </Stack.Protected>
+        <Stack.Protected
+          guard={authSettled && isConfigured && signedIn && verified && profileReady}
+          redirectTo="index">
+          <Stack.Screen name="(app)" />
+        </Stack.Protected>
+      </Stack>
+    </NavigationThemeProvider>
+  );
+}
+
+export default function RootLayout() {
+  const [fontsLoaded] = useFonts({
+    Outfit_600SemiBold,
+    Outfit_700Bold,
+    DMSans_400Regular,
+    DMSans_500Medium,
+    DMSans_600SemiBold,
+  });
+
+  if (!fontsLoaded) {
+    return <View style={{ flex: 1, backgroundColor: brand.deepDark }} />;
+  }
+
+  return (
+    <ThemeProvider>
+      <AuthProvider>
+        <RootNavigator />
+      </AuthProvider>
     </ThemeProvider>
   );
 }

@@ -1,9 +1,73 @@
 :root {
-  --font-display:
-    Spline Sans, Inter, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji,
-    Segoe UI Symbol, Noto Color Emoji;
-  --font-mono:
-    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
-  --font-rounded: 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif;
-  --font-serif: Georgia, 'Times New Roman', serif;
+  --font-display: Outfit, ui-sans-serif, system-ui, sans-serif;
+  --font-body: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+}
+
+html,
+body {
+  width: 100%;
+  min-height: 100%;
+  margin: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+body {
+  min-height: 100vh;
+}
+
+#root {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 100vh;
+  height: auto;
+}
+
+/*
+  Expo Router / React Navigation web scenes are viewport-locked:
+  absolute fill + overflow hidden. That clips page content and makes
+  mouse-wheel scrolling work only over an inner ScrollView.
+  Release those shells so the document is the single scroll surface.
+*/
+#root div[class*='r-overflow-1udh08x'][class*='r-flex-13awgt0'] {
+  overflow: visible !important;
+  height: auto !important;
+  max-height: none !important;
+}
+
+#root div[class*='r-position-u8s1d'][class*='r-left-1d2f490'][class*='r-right-zchlnj'][class*='r-top-ipm5af'][class*='r-bottom-1p0dtai'] {
+  position: relative !important;
+  inset: auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+}
+
+#root div[style*='z-index: -1'] {
+  display: none !important;
+}
+
+#root,
+#root > div,
+#root div[class*='r-flex-13awgt0'] {
+  height: auto !important;
+  min-height: 0;
+  flex-grow: 1;
+  flex-shrink: 0;
+  flex-basis: auto;
+}
+
+/* Keep the mobile tab bar pinned to the viewport while the document scrolls. */
+#root div:has(> [role='tablist']) {
+  position: fixed !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  z-index: 30;
+}
+
+@media (max-width: 767px) {
+  #root {
+    padding-bottom: 68px;
+  }
 }
