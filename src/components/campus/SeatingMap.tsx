@@ -1,81 +1,189 @@
-import { View } from 'react-native';
+import { Image } from 'expo-image';
+import { useState } from 'react';
+import { Pressable, ScrollView, View } from 'react-native';
 
-import { Card } from '@/components/ui/Card';
-import { EmptyState } from '@/components/ui/Feedback';
 import { AppText } from '@/components/ui/AppText';
+import { Card } from '@/components/ui/Card';
+import { CAMPUS_FLOOR_LAYOUT, type CampusSeatSlot } from '@/features/campus/campusLayout';
+import { useBreakpoint } from '@/hooks/useBreakpoint';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme';
+import { brand } from '@/theme/tokens';
 
-export type SeatDefinition = {
-  id: string;
+export type OccupiedSeatView = {
   label: string;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-};
-
-export type SeatingLayout = {
-  id: string;
   name: string;
-  width: number;
-  height: number;
-  seats: SeatDefinition[];
+  avatarUrl: string | null;
 };
 
 type SeatingMapProps = {
-  layout: SeatingLayout | null;
-  occupiedSeatIds?: string[];
+  occupiedByLabel: Record<string, OccupiedSeatView>;
+  selectedLabel: string | null;
+  onSelectSeat: (seat: CampusSeatSlot) => void;
 };
 
-export function SeatingMap({ layout, occupiedSeatIds = [] }: SeatingMapProps) {
-  const { colors, radius, spacing } = useTheme();
-  const { t } = useI18n();
+const AVAILABLE_SEAT = '#F6F1EA';
+const AVAILABLE_SEAT_BORDER = '#E4D8CC';
+const MAP_MIN_WIDTH = 640;
 
-  if (!layout) {
-    return (
-      <Card>
-        <EmptyState title={t('campus.seatingMissingTitle')} description={t('campus.seatingMissingBody')} />
-      </Card>
-    );
-  }
+function initialsFromName(name: string): string {
+  return name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('');
+}
+
+export function SeatingMap({ occupiedByLabel, selectedLabel, onSelectSeat }: SeatingMapProps) {
+  const { colors, radius, spacing, scheme } = useTheme();
+  const { t } = useI18n();
+  const { isMobile } = useBreakpoint();
+  const [mapWidth, setMapWidth] = useState(MAP_MIN_WIDTH);
+  const layout = CAMPUS_FLOOR_LAYOUT;
+  const floorColor = scheme === 'dark' ? '#2A0826' : '#F3EEE8';
+  const tableColor = scheme === 'dark' ? '#4A2344' : '#D9CBBF';
+  const tableBorder = scheme === 'dark' ? '#63345B' : '#C4B3A6';
 
   return (
     <Card>
-      <AppText variant="heading">{layout.name}</AppText>
-      <View
-        style={{
-          marginTop: spacing.md,
-          width: '100%',
-          aspectRatio: layout.width / layout.height,
-          backgroundColor: colors.surface,
-          borderRadius: radius.md,
-          overflow: 'hidden',
-        }}>
-        {layout.seats.map((seat) => {
-          const occupied = occupiedSeatIds.includes(seat.id);
-
-          return (
+      <View style={{ gap: spacing.sm }}>
+        <AppText variant="heading">{t('campus.seatingTitle')}</AppText>
+        <AppText tone="secondary">{t('campus.seatingBody')}</AppText>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md }}>
+          <LegendSwatch color={AVAILABLE_SEAT} borderColor={AVAILABLE_SEAT_BORDER} label={t('campus.legendAvailable')} />
+          <LegendSwatch color={brand.red} borderColor={brand.red} label={t('campus.legendOccupied')} />
+          <LegendSwatch color={colors.accent} borderColor={colors.accent} label={t('campus.legendSelected')} />
+        </View>
+        {isMobile ? (
+          <AppText variant="caption" tone="secondary">
+            {t('campus.seatingScrollHint')}
+          </AppText>
+        ) : null}
+        <View
+          onLayout={(event) => {
+            setMapWidth(Math.max(MAP_MIN_WIDTH, event.nativeEvent.layout.width));
+          }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={{ minWidth: mapWidth }}>
+          <View
+            style={{
+              width: mapWidth,
+              minWidth: MAP_MIN_WIDTH,
+              aspectRatio: layout.width / layout.height,
+              backgroundColor: floorColor,
+              borderRadius: radius.md,
+              overflow: 'hidden',
+              borderWidth: 1,
+              borderColor: colors.border,
+            }}>
             <View
-              key={seat.id}
               style={{
                 position: 'absolute',
-                left: `${(seat.x / layout.width) * 100}%`,
-                top: `${(seat.y / layout.height) * 100}%`,
-                width: `${(seat.width / layout.width) * 100}%`,
-                height: `${(seat.height / layout.height) * 100}%`,
+                left: `${(layout.entrance.x / layout.width) * 100}%`,
+                top: `${(layout.entrance.y / layout.height) * 100}%`,
+                width: `${(layout.entrance.width / layout.width) * 100}%`,
+                height: `${(layout.entrance.height / layout.height) * 100}%`,
                 borderRadius: radius.sm,
-                backgroundColor: occupied ? colors.primaryMuted : colors.backgroundElevated,
-                borderWidth: 1,
-                borderColor: occupied ? colors.primary : colors.border,
+                backgroundColor: colors.accent,
                 alignItems: 'center',
                 justifyContent: 'center',
               }}>
-              <AppText variant="caption">{seat.label}</AppText>
+              <AppText variant="label" style={{ color: brand.deepDark }}>
+                {t('campus.entrance')}
+              </AppText>
             </View>
-          );
-        })}
+
+            {layout.tables.map((table) => (
+              <View
+                key={table.id}
+                style={{
+                  position: 'absolute',
+                  left: `${(table.x / layout.width) * 100}%`,
+                  top: `${(table.y / layout.height) * 100}%`,
+                  width: `${(table.width / layout.width) * 100}%`,
+                  height: `${(table.height / layout.height) * 100}%`,
+                  borderRadius: radius.sm,
+                  backgroundColor: tableColor,
+                  borderWidth: 1,
+                  borderColor: tableBorder,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}>
+                <AppText variant="caption" style={{ color: scheme === 'dark' ? colors.text : brand.deepDark, fontSize: 10 }}>
+                  {table.side === 'left'
+                    ? t('campus.leftTable', { number: table.tableNumber })
+                    : t('campus.rightTable', { number: table.tableNumber })}
+                </AppText>
+              </View>
+            ))}
+
+            {layout.seats.map((seat) => {
+              const occupant = occupiedByLabel[seat.label];
+              const occupied = Boolean(occupant);
+              const selected = selectedLabel === seat.label;
+
+              return (
+                <Pressable
+                  key={seat.label}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    occupied
+                      ? t('campus.occupiedSeatAccessibility', { label: seat.label, name: occupant?.name ?? '' })
+                      : t('campus.availableSeatAccessibility', { label: seat.label })
+                  }
+                  onPress={() => onSelectSeat(seat)}
+                  style={{
+                    position: 'absolute',
+                    left: `${(seat.x / layout.width) * 100}%`,
+                    top: `${(seat.y / layout.height) * 100}%`,
+                    width: `${(seat.width / layout.width) * 100}%`,
+                    height: `${(seat.height / layout.height) * 100}%`,
+                    borderRadius: 8,
+                    backgroundColor: occupied ? brand.red : AVAILABLE_SEAT,
+                    borderWidth: selected ? 2 : 1,
+                    borderColor: selected ? colors.accent : occupied ? brand.red : AVAILABLE_SEAT_BORDER,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    overflow: 'hidden',
+                  }}>
+                  {occupied && occupant?.avatarUrl ? (
+                    <Image source={{ uri: occupant.avatarUrl }} style={{ width: '100%', height: '100%' }} />
+                  ) : occupied ? (
+                    <AppText variant="caption" style={{ color: brand.white, fontSize: 9 }}>
+                      {initialsFromName(occupant?.name ?? '') || 'P'}
+                    </AppText>
+                  ) : (
+                    <AppText variant="caption" style={{ color: brand.deepDark, fontSize: 8 }}>
+                      {seat.seatNumber}
+                    </AppText>
+                  )}
+                </Pressable>
+              );
+            })}
+          </View>
+        </ScrollView>
+        </View>
       </View>
     </Card>
+  );
+}
+
+function LegendSwatch({ color, borderColor, label }: { color: string; borderColor: string; label: string }) {
+  const { spacing } = useTheme();
+
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
+      <View
+        style={{
+          width: 16,
+          height: 16,
+          borderRadius: 4,
+          backgroundColor: color,
+          borderWidth: 1,
+          borderColor,
+        }}
+      />
+      <AppText variant="caption">{label}</AppText>
+    </View>
   );
 }

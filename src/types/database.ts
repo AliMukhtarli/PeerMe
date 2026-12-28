@@ -232,6 +232,7 @@ export type Database = {
 export type Profile = Database['public']['Tables']['profiles']['Row'];
 export type EducationProgram = Database['public']['Tables']['education_programs']['Row'];
 export type CampusPresence = Database['public']['Tables']['campus_presence']['Row'];
+export type CampusSeat = Database['public']['Tables']['campus_seats']['Row'];
 export type Conversation = Database['public']['Tables']['conversations']['Row'];
 export type Message = Database['public']['Tables']['messages']['Row'];
 export type StudySession = Database['public']['Tables']['study_sessions']['Row'];

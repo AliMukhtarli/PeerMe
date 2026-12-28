@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 
-import { SeatingMap } from '@/components/campus/SeatingMap';
+import { SeatInfoPanel } from '@/components/campus/SeatInfoPanel';
+import { SeatingMap, type OccupiedSeatView } from '@/components/campus/SeatingMap';
 import { Screen } from '@/components/layout/Screen';
 import { AppText } from '@/components/ui/AppText';
 import { Avatar } from '@/components/ui/Avatar';
@@ -12,10 +13,20 @@ import { Chip } from '@/components/ui/Chip';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/Feedback';
 import { PRESENCE_STATUSES, type PresenceStatusId } from '@/config/app';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { CAMPUS_SEAT_COUNT, type CampusSeatSlot } from '@/features/campus/campusLayout';
 import { useI18n, type TranslationKey } from '@/i18n';
-import { fetchCampusPresence, fetchOwnPresence, saveOwnPresence } from '@/repositories/campusRepository';
-import { fetchProfilesByIds } from '@/repositories/profileRepository';
-import type { CampusPresence, Profile } from '@/types/database';
+import {
+  assignOwnSeat,
+  clearOwnSeat,
+  fetchCampusPresence,
+  fetchCampusSeats,
+  fetchOwnPresence,
+  saveOwnPresence,
+  subscribeCampusPresence,
+} from '@/repositories/campusRepository';
+import { fetchEducationPrograms, fetchProfilesByIds } from '@/repositories/profileRepository';
+import { resolveAvatarUrl } from '@/services/profileService';
+import type { CampusPresence, CampusSeat, EducationProgram, Profile } from '@/types/database';
 import { useTheme } from '@/theme';
 import { localizeError } from '@/utils/errors';
 import { getProfileDisplayName } from '@/utils/profile';
@@ -23,6 +34,7 @@ import { getProfileDisplayName } from '@/utils/profile';
 type DirectoryEntry = {
   presence: CampusPresence;
   profile: Profile | null;
+  avatarUrl: string | null;
 };
 
 const STATUS_KEYS: Record<PresenceStatusId, TranslationKey> = {
@@ -38,10 +50,15 @@ export function CampusHome() {
   const { t } = useI18n();
   const [ownPresence, setOwnPresence] = useState<CampusPresence | null>(null);
   const [directory, setDirectory] = useState<DirectoryEntry[]>([]);
+  const [seats, setSeats] = useState<CampusSeat[]>([]);
+  const [programs, setPrograms] = useState<EducationProgram[]>([]);
   const [status, setStatus] = useState<PresenceStatusId>('studying');
+  const [selectedSeat, setSelectedSeat] = useState<CampusSeatSlot | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [seatSaving, setSeatSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [seatError, setSeatError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
@@ -50,14 +67,22 @@ export function CampusHome() {
     }
 
     const userId = user.id;
-
     let mounted = true;
 
     async function loadCampus() {
       try {
-        const [nextOwn, onCampus] = await Promise.all([fetchOwnPresence(userId), fetchCampusPresence()]);
+        const [nextOwn, onCampus, nextSeats, nextPrograms] = await Promise.all([
+          fetchOwnPresence(userId),
+          fetchCampusPresence(),
+          fetchCampusSeats(),
+          fetchEducationPrograms(),
+        ]);
         const profiles = await fetchProfilesByIds(onCampus.map((item) => item.user_id));
         const profileMap = new Map(profiles.map((item) => [item.id, item]));
+        const avatarEntries = await Promise.all(
+          profiles.map(async (profile) => [profile.id, await resolveAvatarUrl(profile)] as const),
+        );
+        const avatarMap = new Map(avatarEntries);
 
         if (!mounted) {
           return;
@@ -65,10 +90,13 @@ export function CampusHome() {
 
         setOwnPresence(nextOwn);
         setStatus(nextOwn?.availability_status ?? 'studying');
+        setSeats(nextSeats);
+        setPrograms(nextPrograms);
         setDirectory(
           onCampus.map((presence) => ({
             presence,
             profile: profileMap.get(presence.user_id) ?? null,
+            avatarUrl: avatarMap.get(presence.user_id) ?? null,
           })),
         );
         setError(null);
@@ -85,10 +113,55 @@ export function CampusHome() {
 
     void loadCampus();
 
+    const unsubscribe = subscribeCampusPresence(() => {
+      setReloadKey((value) => value + 1);
+    });
+
     return () => {
       mounted = false;
+      unsubscribe();
     };
   }, [user?.id, reloadKey, t]);
+
+  const seatsByLabel = useMemo(() => new Map(seats.map((seat) => [seat.label, seat])), [seats]);
+  const seatsById = useMemo(() => new Map(seats.map((seat) => [seat.id, seat])), [seats]);
+  const assignmentReady = seats.length === CAMPUS_SEAT_COUNT;
+  const programMap = useMemo(() => new Map(programs.map((program) => [program.id, program.name])), [programs]);
+
+  const occupiedByLabel = useMemo(() => {
+    const next: Record<string, OccupiedSeatView> = {};
+
+    for (const entry of directory) {
+      if (!entry.presence.seat_id) {
+        continue;
+      }
+
+      const seat = seatsById.get(entry.presence.seat_id);
+      if (!seat) {
+        continue;
+      }
+
+      next[seat.label] = {
+        label: seat.label,
+        name: getProfileDisplayName(entry.profile, t('app.studentFallback')),
+        avatarUrl: entry.avatarUrl,
+      };
+    }
+
+    return next;
+  }, [directory, seatsById, t]);
+
+  const selectedOccupant = selectedSeat
+    ? directory.find((entry) => {
+        const seat = entry.presence.seat_id ? seatsById.get(entry.presence.seat_id) : null;
+        return seat?.label === selectedSeat.label;
+      }) ?? null
+    : null;
+
+  const selectedDbSeat = selectedSeat ? seatsByLabel.get(selectedSeat.label) ?? null : null;
+  const isOwnSeat = Boolean(selectedOccupant && user?.id && selectedOccupant.presence.user_id === user.id);
+  const checkedIn = Boolean(ownPresence?.is_on_campus);
+  const canAssign = Boolean(assignmentReady && checkedIn && selectedDbSeat && !selectedOccupant);
 
   async function updatePresence(isOnCampus: boolean) {
     if (!user?.id) {
@@ -109,6 +182,42 @@ export function CampusHome() {
       setError(localizeError(saveError, t, 'errors.updateCampus'));
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function sitAtSelectedSeat() {
+    if (!user?.id || !selectedDbSeat) {
+      return;
+    }
+
+    setSeatSaving(true);
+    setSeatError(null);
+
+    try {
+      await assignOwnSeat(user.id, selectedDbSeat.id);
+      setReloadKey((value) => value + 1);
+    } catch (saveError) {
+      setSeatError(localizeError(saveError, t, 'errors.assignSeat'));
+    } finally {
+      setSeatSaving(false);
+    }
+  }
+
+  async function leaveSelectedSeat() {
+    if (!user?.id) {
+      return;
+    }
+
+    setSeatSaving(true);
+    setSeatError(null);
+
+    try {
+      await clearOwnSeat(user.id);
+      setReloadKey((value) => value + 1);
+    } catch (saveError) {
+      setSeatError(localizeError(saveError, t, 'errors.assignSeat'));
+    } finally {
+      setSeatSaving(false);
     }
   }
 
@@ -162,7 +271,42 @@ export function CampusHome() {
             </View>
           </Card>
 
-          <SeatingMap layout={null} />
+          <SeatingMap
+            occupiedByLabel={occupiedByLabel}
+            selectedLabel={selectedSeat?.label ?? null}
+            onSelectSeat={setSelectedSeat}
+          />
+
+          {seatError ? <AppText tone="danger">{seatError}</AppText> : null}
+
+          <SeatInfoPanel
+            seatLabel={selectedSeat?.label ?? null}
+            tableLabel={
+              selectedSeat
+                ? selectedSeat.side === 'left'
+                  ? t('campus.leftTable', { number: selectedSeat.tableNumber })
+                  : t('campus.rightTable', { number: selectedSeat.tableNumber })
+                : null
+            }
+            occupant={
+              selectedOccupant
+                ? {
+                    name: getProfileDisplayName(selectedOccupant.profile, t('app.studentFallback')),
+                    avatarUrl: selectedOccupant.avatarUrl,
+                    programName: selectedOccupant.profile
+                      ? programMap.get(selectedOccupant.profile.education_program_id) ?? null
+                      : null,
+                  }
+                : null
+            }
+            isOwnSeat={isOwnSeat}
+            canAssign={canAssign}
+            assignmentReady={assignmentReady}
+            checkedIn={checkedIn}
+            saving={seatSaving}
+            onSit={() => void sitAtSelectedSeat()}
+            onLeave={() => void leaveSelectedSeat()}
+          />
 
           <Card>
             <View style={{ gap: spacing.md }}>
@@ -170,17 +314,18 @@ export function CampusHome() {
               {directory.length === 0 ? (
                 <EmptyState title={t('campus.noStudentsTitle')} description={t('campus.noStudentsBody')} />
               ) : (
-                directory.map(({ presence, profile }) => {
+                directory.map(({ presence, profile, avatarUrl }) => {
                   const name = getProfileDisplayName(profile, t('app.studentFallback'));
                   const statusKey = STATUS_KEYS[presence.availability_status] ?? 'campus.statusStudying';
+                  const seat = presence.seat_id ? seatsById.get(presence.seat_id) : null;
 
                   return (
                     <View key={presence.id} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-                      <Avatar name={name} showPresence present />
+                      <Avatar uri={avatarUrl} name={name} showPresence present />
                       <View style={{ flex: 1 }}>
                         <AppText variant="bodyMedium">{name}</AppText>
                         <AppText variant="caption" tone="secondary">
-                          {t(statusKey)}
+                          {seat ? t('campus.directorySeat', { status: t(statusKey), seat: seat.label }) : t(statusKey)}
                         </AppText>
                       </View>
                     </View>
