@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 
+import { MyCampusStatusCard } from '@/components/campus/MyCampusStatusCard';
 import { SeatInfoPanel } from '@/components/campus/SeatInfoPanel';
 import { SeatingMap, type OccupiedSeatView } from '@/components/campus/SeatingMap';
 import { Screen } from '@/components/layout/Screen';
@@ -13,12 +14,14 @@ import { Chip } from '@/components/ui/Chip';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/Feedback';
 import { PRESENCE_STATUSES, type PresenceStatusId } from '@/config/app';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { CAMPUS_SEAT_COUNT, type CampusSeatSlot } from '@/features/campus/campusLayout';
+import { CAMPUS_FLOOR_LAYOUT, CAMPUS_SEAT_COUNT, type CampusSeatSlot } from '@/features/campus/campusLayout';
+import { resolveCampusSeat } from '@/features/campus/seatIdentity';
 import { useI18n, type TranslationKey } from '@/i18n';
 import {
   assignOwnSeat,
   clearOwnSeat,
   fetchCampusPresence,
+  fetchCampusSeatById,
   fetchCampusSeats,
   fetchOwnPresence,
   saveOwnPresence,
@@ -54,6 +57,9 @@ export function CampusHome() {
   const [programs, setPrograms] = useState<EducationProgram[]>([]);
   const [status, setStatus] = useState<PresenceStatusId>('studying');
   const [selectedSeat, setSelectedSeat] = useState<CampusSeatSlot | null>(null);
+  const [ownSeatRecord, setOwnSeatRecord] = useState<CampusSeat | null>(null);
+  const [focusSeatLabel, setFocusSeatLabel] = useState<string | null>(null);
+  const [focusNonce, setFocusNonce] = useState(0);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [seatSaving, setSeatSaving] = useState(false);
@@ -88,7 +94,12 @@ export function CampusHome() {
           return;
         }
 
+        const matchedOwnSeat = nextOwn?.seat_id ? nextSeats.find((seat) => seat.id === nextOwn.seat_id) ?? null : null;
+        const resolvedOwnSeat =
+          nextOwn?.seat_id && !matchedOwnSeat ? await fetchCampusSeatById(nextOwn.seat_id) : matchedOwnSeat;
+
         setOwnPresence(nextOwn);
+        setOwnSeatRecord(resolvedOwnSeat);
         setStatus(nextOwn?.availability_status ?? 'studying');
         setSeats(nextSeats);
         setPrograms(nextPrograms);
@@ -162,6 +173,25 @@ export function CampusHome() {
   const isOwnSeat = Boolean(selectedOccupant && user?.id && selectedOccupant.presence.user_id === user.id);
   const checkedIn = Boolean(ownPresence?.is_on_campus);
   const canAssign = Boolean(assignmentReady && checkedIn && selectedDbSeat && !selectedOccupant);
+  const ownSeat = resolveCampusSeat(ownSeatRecord);
+  const ownSeatLabel = ownSeat?.label ?? null;
+  const seatLookupFailed = Boolean(checkedIn && ownPresence?.seat_id && !ownSeat);
+
+  function focusSeat(label: string) {
+    const layoutSeat = CAMPUS_FLOOR_LAYOUT.seats.find((seat) => seat.label === label) ?? null;
+    if (layoutSeat) {
+      setSelectedSeat(layoutSeat);
+    }
+    setFocusSeatLabel(label);
+    setFocusNonce((value) => value + 1);
+  }
+
+  function selectAvailableSeat() {
+    const availableSeat = CAMPUS_FLOOR_LAYOUT.seats.find((seat) => seatsByLabel.has(seat.label) && !occupiedByLabel[seat.label]);
+    if (availableSeat) {
+      focusSeat(availableSeat.label);
+    }
+  }
 
   async function updatePresence(isOnCampus: boolean) {
     if (!user?.id) {
@@ -271,9 +301,29 @@ export function CampusHome() {
             </View>
           </Card>
 
+          <MyCampusStatusCard
+            checkedIn={checkedIn}
+            ownSeat={checkedIn ? ownSeat : null}
+            seatLookupFailed={seatLookupFailed}
+            assignmentReady={assignmentReady}
+            saving={saving}
+            seatSaving={seatSaving}
+            onCheckIn={() => void updatePresence(true)}
+            onFindSeat={() => {
+              if (ownSeatLabel) {
+                focusSeat(ownSeatLabel);
+              }
+            }}
+            onSelectAvailableSeat={selectAvailableSeat}
+            onLeaveSeat={() => void leaveSelectedSeat()}
+          />
+
           <SeatingMap
             occupiedByLabel={occupiedByLabel}
             selectedLabel={selectedSeat?.label ?? null}
+            ownSeatLabel={checkedIn ? ownSeatLabel : null}
+            focusSeatLabel={focusSeatLabel}
+            focusNonce={focusNonce}
             onSelectSeat={setSelectedSeat}
           />
 

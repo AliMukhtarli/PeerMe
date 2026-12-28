@@ -24,6 +24,17 @@ export async function fetchOwnPresence(userId: string): Promise<CampusPresence |
   return data;
 }
 
+export async function fetchCampusSeatById(seatId: string): Promise<CampusSeat | null> {
+  const supabase = getSupabaseClient();
+  const { data, error } = await supabase.from('campus_seats').select('*').eq('id', seatId).maybeSingle();
+
+  if (error) {
+    throw error;
+  }
+
+  return data;
+}
+
 export async function fetchCampusSeats(): Promise<CampusSeat[]> {
   const supabase = getSupabaseClient();
   const { data, error } = await supabase

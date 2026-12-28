@@ -6,23 +6,23 @@ import { AppText } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { AuthFormLayout } from '@/features/auth/AuthFormLayout';
-import { useI18n, type TranslationKey } from '@/i18n';
+import { useI18n } from '@/i18n';
 import { sendPasswordReset } from '@/services/authService';
 import { useTheme } from '@/theme';
 import { localizeError } from '@/utils/errors';
-import { validateEmail } from '@/utils/validation';
+import { formatEmailValidationError, validateEmail } from '@/utils/validation';
 
 export default function ForgotPasswordScreen() {
   const { spacing } = useTheme();
   const { t } = useI18n();
   const [email, setEmail] = useState('');
-  const [emailError, setEmailError] = useState<TranslationKey | undefined>();
+  const [emailError, setEmailError] = useState<string | undefined>();
   const [error, setError] = useState<string | undefined>();
   const [message, setMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit() {
-    const nextEmailError = validateEmail(email);
+    const nextEmailError = formatEmailValidationError(validateEmail(email), t);
     setEmailError(nextEmailError);
     setError(undefined);
 
@@ -53,7 +53,7 @@ export default function ForgotPasswordScreen() {
         keyboardType="email-address"
         value={email}
         onChangeText={setEmail}
-        error={emailError ? t(emailError) : error}
+        error={emailError ?? error}
       />
       {message ? <AppText tone="success">{message}</AppText> : null}
       <Button label={t('auth.sendResetLink')} loading={loading} onPress={() => void handleSubmit()} />

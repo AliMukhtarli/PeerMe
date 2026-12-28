@@ -15,7 +15,7 @@ import { savePendingAvatar } from '@/services/pendingAvatarService';
 import { completeStudentProfile } from '@/services/profileService';
 import { useTheme } from '@/theme';
 import { localizeError } from '@/utils/errors';
-import { validateEmail, validatePassword, validateProgram, validateRequiredName } from '@/utils/validation';
+import { formatEmailValidationError, validateEmail, validatePassword, validateProgram, validateRequiredName } from '@/utils/validation';
 
 export default function RegisterScreen() {
   const { spacing } = useTheme();
@@ -42,7 +42,7 @@ export default function RegisterScreen() {
     const nextErrors = {
       firstName: validateRequiredName(firstName, 'firstName'),
       lastName: validateRequiredName(lastName, 'lastName'),
-      email: validateEmail(email),
+      email: formatEmailValidationError(validateEmail(email), t),
       password: validatePassword(password),
       program: program ? undefined : ('validation.programRequired' as const),
       photo: photoUri ? undefined : ('validation.photoRequired' as const),
@@ -106,7 +106,7 @@ export default function RegisterScreen() {
         keyboardType="email-address"
         value={email}
         onChangeText={setEmail}
-        error={translateMaybe(errors.email)}
+        error={typeof errors.email === 'string' ? errors.email : undefined}
       />
       <Input
         label={t('auth.password')}

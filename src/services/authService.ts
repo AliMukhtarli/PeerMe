@@ -1,5 +1,6 @@
 import { getSupabaseClient } from '@/lib/supabase';
-import { isAllowedStudentEmail, normalizeEmail } from '@/utils/email';
+import { normalizeEmail } from '@/utils/email';
+import { validateEmail } from '@/utils/validation';
 
 export type SignUpInput = {
   email: string;
@@ -24,8 +25,9 @@ export async function signInWithEmail(email: string, password: string) {
 }
 
 export async function signUpStudent(input: SignUpInput) {
-  if (!isAllowedStudentEmail(input.email)) {
-    throw new Error('validation.emailDomain');
+  const emailError = validateEmail(input.email);
+  if (emailError) {
+    throw new Error(emailError.key);
   }
 
   const supabase = getSupabaseClient();

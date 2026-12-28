@@ -10,20 +10,20 @@ import { useI18n, type TranslationKey } from '@/i18n';
 import { signInWithEmail } from '@/services/authService';
 import { useTheme } from '@/theme';
 import { getLoginFailure, type LoginFailureAction } from '@/utils/authErrors';
-import { validateEmail, validatePassword } from '@/utils/validation';
+import { formatEmailValidationError, validateEmail, validatePassword } from '@/utils/validation';
 
 export default function LoginScreen() {
   const { spacing } = useTheme();
   const { t } = useI18n();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [errors, setErrors] = useState<{ email?: TranslationKey; password?: TranslationKey; form?: TranslationKey }>({});
+  const [errors, setErrors] = useState<{ email?: string; password?: TranslationKey; form?: TranslationKey }>({});
   const [failureAction, setFailureAction] = useState<LoginFailureAction | undefined>();
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit() {
     const nextErrors = {
-      email: validateEmail(email),
+      email: formatEmailValidationError(validateEmail(email), t),
       password: validatePassword(password),
     };
     setErrors(nextErrors);
@@ -59,7 +59,7 @@ export default function LoginScreen() {
         autoComplete="email"
         value={email}
         onChangeText={setEmail}
-        error={errors.email ? t(errors.email) : undefined}
+        error={errors.email}
       />
       <Input
         label={t('auth.password')}
