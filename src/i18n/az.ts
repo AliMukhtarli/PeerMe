@@ -197,7 +197,7 @@ export const az: TranslationTree = {
       'Kampus oturacaq planı gələcəkdə konfiqurasiya olunan xəritədən yüklənəcək. PeerMe oturacaq yerləri uydurmur.',
     seatingTitle: 'Kampus oturacaq xəritəsi',
     seatingBody:
-      'Giriş yuxarıdadır. Sol masalar 1–4-də 10 oturacaq, sağ masalar 1–4-də 8 oturacaq, hər iki alt masada isə 5 oturacaq var.',
+      'Giriş yuxarıdadır. Sol masalar 1–4-də 10 oturacaq var. Sağ masa 1-də 8 oturacaq, sağ masalar 2–4-də isə 9 oturacaq var; hər birinin yuxarı sol tərəfində əlavə bir kompüter var. Hər iki alt masada 5 oturacaq var.',
     seatingScrollHint: 'Tam oturacaq düzülüşünü görmək üçün yan tərəfə sürüşdürün.',
     entrance: 'Kampus girişi',
     leftTable: 'Sol masa {number}',

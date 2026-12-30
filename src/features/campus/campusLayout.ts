@@ -131,6 +131,22 @@ export function buildCampusFloorLayout(): CampusFloorLayout {
     }
   }
 
+  // Extra computers sit one seat-gap to the left of the existing top row.
+  // Existing seats keep their labels, numbers, and coordinates.
+  for (const tableNumber of [2, 3, 4] as const) {
+    const topRowY = startY + (tableNumber - 1) * (tableBlockHeight(2) + CAMPUS_TABLE_GAP);
+    seats.push({
+      label: seatLabel('right', tableNumber, 9),
+      side: 'right',
+      tableNumber,
+      seatNumber: 9,
+      x: rightTwoRowX - (CAMPUS_SEAT_SIZE + CAMPUS_SEAT_GAP),
+      y: topRowY,
+      width: CAMPUS_SEAT_SIZE,
+      height: CAMPUS_SEAT_SIZE,
+    });
+  }
+
   return {
     id: CAMPUS_LAYOUT_ID,
     width: CAMPUS_FLOOR_WIDTH,
