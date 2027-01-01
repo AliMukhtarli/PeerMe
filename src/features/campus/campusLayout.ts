@@ -7,14 +7,19 @@ export const CAMPUS_ROW_GAP = 8;
 export const CAMPUS_TABLE_GAP = 26;
 export const CAMPUS_FLOOR_WIDTH = 760;
 export const CAMPUS_FLOOR_HEIGHT = 840;
+export const CAMPUS_END_DESK_WIDTH = 38;
+export const CAMPUS_END_DESK_HEIGHT = 26;
 
 export type CampusTableSide = 'left' | 'right';
+
+export type CampusSeatKind = 'row' | 'end-desk';
 
 export type CampusSeatSlot = {
   label: string;
   side: CampusTableSide;
   tableNumber: number;
   seatNumber: number;
+  kind: CampusSeatKind;
   x: number;
   y: number;
   width: number;
@@ -91,6 +96,7 @@ function placeSeatRow(
       side: spec.side,
       tableNumber: spec.tableNumber,
       seatNumber,
+      kind: 'row',
       x: tableX + index * (CAMPUS_SEAT_SIZE + CAMPUS_SEAT_GAP),
       y: seatY,
       width: CAMPUS_SEAT_SIZE,
@@ -131,19 +137,21 @@ export function buildCampusFloorLayout(): CampusFloorLayout {
     }
   }
 
-  // Extra computers sit one seat-gap to the left of the existing top row.
-  // Existing seats keep their labels, numbers, and coordinates.
+  // One-person desks attach to the left short side of right tables 2-4.
+  // Existing row seats keep their labels, numbers, and coordinates.
   for (const tableNumber of [2, 3, 4] as const) {
-    const topRowY = startY + (tableNumber - 1) * (tableBlockHeight(2) + CAMPUS_TABLE_GAP);
+    const tableY =
+      startY + (tableNumber - 1) * (tableBlockHeight(2) + CAMPUS_TABLE_GAP) + CAMPUS_SEAT_SIZE + CAMPUS_ROW_GAP;
     seats.push({
       label: seatLabel('right', tableNumber, 9),
       side: 'right',
       tableNumber,
       seatNumber: 9,
-      x: rightTwoRowX - (CAMPUS_SEAT_SIZE + CAMPUS_SEAT_GAP),
-      y: topRowY,
-      width: CAMPUS_SEAT_SIZE,
-      height: CAMPUS_SEAT_SIZE,
+      kind: 'end-desk',
+      x: rightTwoRowX - CAMPUS_END_DESK_WIDTH,
+      y: tableY + (CAMPUS_TABLE_HEIGHT - CAMPUS_END_DESK_HEIGHT) / 2,
+      width: CAMPUS_END_DESK_WIDTH,
+      height: CAMPUS_END_DESK_HEIGHT,
     });
   }
 

@@ -160,6 +160,7 @@ export function SeatingMap({
                 const occupied = Boolean(occupant);
                 const selected = selectedLabel === seat.label;
                 const ownSeat = ownSeatLabel === seat.label;
+                const endDesk = seat.kind === 'end-desk';
 
                 return (
                   <Pressable
@@ -180,10 +181,10 @@ export function SeatingMap({
                       top: `${(seat.y / layout.height) * 100}%`,
                       width: `${(seat.width / layout.width) * 100}%`,
                       height: `${(seat.height / layout.height) * 100}%`,
-                      borderRadius: 8,
-                      backgroundColor: occupied ? brand.red : AVAILABLE_SEAT,
+                      borderRadius: endDesk ? 3 : 8,
+                      backgroundColor: occupied ? brand.red : endDesk ? tableColor : AVAILABLE_SEAT,
                       borderWidth: ownSeat ? 3 : selected ? 2 : 1,
-                      borderColor: ownSeat ? brand.yellow : selected ? colors.accent : occupied ? brand.red : AVAILABLE_SEAT_BORDER,
+                      borderColor: ownSeat ? brand.yellow : selected ? colors.accent : occupied ? brand.red : endDesk ? tableBorder : AVAILABLE_SEAT_BORDER,
                       alignItems: 'center',
                       justifyContent: 'center',
                       overflow: 'hidden',

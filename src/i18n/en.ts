@@ -195,7 +195,7 @@ export const en = {
       'The campus seating layout will be loaded from a future configurable map. PeerMe does not invent seat positions.',
     seatingTitle: 'Campus seating map',
     seatingBody:
-      'The entrance is at the top. Left tables 1–4 have 10 seats. Right table 1 has 8 seats, and right tables 2–4 have 9 seats, with one extra computer at the upper-left of each table. Both bottom tables have 5 seats.',
+      'The entrance is at the top. Left tables 1–4 have 10 seats. Right table 1 has 8 seats, and right tables 2–4 have 9 seats, with one extra one-person desk attached to the left end of each table. Both bottom tables have 5 seats.',
     seatingScrollHint: 'Scroll sideways to keep the full seating arrangement visible.',
     entrance: 'Campus entrance',
     leftTable: 'Left Table {number}',
