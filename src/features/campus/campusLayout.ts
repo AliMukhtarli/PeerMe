@@ -137,7 +137,8 @@ export function buildCampusFloorLayout(): CampusFloorLayout {
     }
   }
 
-  // One-person desks attach to the left short side of right tables 2-4.
+  // One-person desks sit on the left short side of right tables 2-4,
+  // with the same gap used between row seats and their tables.
   // Existing row seats keep their labels, numbers, and coordinates.
   for (const tableNumber of [2, 3, 4] as const) {
     const tableY =
@@ -148,7 +149,7 @@ export function buildCampusFloorLayout(): CampusFloorLayout {
       tableNumber,
       seatNumber: 9,
       kind: 'end-desk',
-      x: rightTwoRowX - CAMPUS_END_DESK_WIDTH,
+      x: rightTwoRowX - CAMPUS_END_DESK_WIDTH - CAMPUS_ROW_GAP,
       y: tableY + (CAMPUS_TABLE_HEIGHT - CAMPUS_END_DESK_HEIGHT) / 2,
       width: CAMPUS_END_DESK_WIDTH,
       height: CAMPUS_END_DESK_HEIGHT,
