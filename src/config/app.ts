@@ -24,6 +24,7 @@ export const STORAGE_KEYS = {
   themePreference: 'peerme.theme.preference',
   pendingAvatarUri: 'peerme.registration.pendingAvatarUri',
   languagePreference: 'peerme.language.preference',
+  passwordRecovery: 'peerme.auth.passwordRecovery',
 } as const;
 
 export const AVATAR_BUCKET = 'avatars';

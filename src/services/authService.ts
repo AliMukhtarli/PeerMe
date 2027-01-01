@@ -1,3 +1,4 @@
+import { getPasswordRecoveryRedirectUrl } from '@/features/auth/recoveryLinking';
 import { getSupabaseClient } from '@/lib/supabase';
 import { normalizeEmail } from '@/utils/email';
 import { validateEmail } from '@/utils/validation';
@@ -51,8 +52,24 @@ export async function signUpStudent(input: SignUpInput) {
 }
 
 export async function sendPasswordReset(email: string) {
+  const emailError = validateEmail(email);
+  if (emailError) {
+    throw new Error(emailError.key);
+  }
+
   const supabase = getSupabaseClient();
-  const { error } = await supabase.auth.resetPasswordForEmail(normalizeEmail(email));
+  const { error } = await supabase.auth.resetPasswordForEmail(normalizeEmail(email), {
+    redirectTo: getPasswordRecoveryRedirectUrl(),
+  });
+
+  if (error) {
+    throw error;
+  }
+}
+
+export async function updatePassword(password: string) {
+  const supabase = getSupabaseClient();
+  const { error } = await supabase.auth.updateUser({ password });
 
   if (error) {
     throw error;

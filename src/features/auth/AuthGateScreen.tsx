@@ -15,17 +15,26 @@ import { signOut } from '@/services/authService';
 import { useTheme } from '@/theme';
 
 export function AuthGateScreen() {
-  const { isConfigured, isLoading, session, user, profile, profileError, refreshProfile } = useAuth();
+  const { isConfigured, isLoading, session, user, profile, profileError, isPasswordRecovery, refreshProfile } = useAuth();
   const { colors, spacing } = useTheme();
   const { t } = useI18n();
 
   useEffect(() => {
-    if (!isConfigured || isLoading || profileError) {
+    if (!isConfigured || isLoading) {
       return;
     }
 
-    router.replace(getAuthDestination({ session, user, profile }));
-  }, [isConfigured, isLoading, profileError, session, user, profile]);
+    if (isPasswordRecovery) {
+      router.replace('/reset-password');
+      return;
+    }
+
+    if (profileError) {
+      return;
+    }
+
+    router.replace(getAuthDestination({ session, user, profile, isPasswordRecovery }));
+  }, [isConfigured, isLoading, isPasswordRecovery, profileError, session, user, profile]);
 
   if (!isConfigured) {
     return <ConfigRequiredScreen />;

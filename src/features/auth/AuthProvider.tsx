@@ -1,4 +1,5 @@
 import type { Session, User } from '@supabase/supabase-js';
+import * as Linking from 'expo-linking';
 import {
   createContext,
   useCallback,
@@ -10,12 +11,22 @@ import {
   type PropsWithChildren,
 } from 'react';
 
+import { STORAGE_KEYS } from '@/config/app';
 import { isSupabaseConfigured } from '@/config/env';
+import {
+  clearRecoveryParamsFromUrl,
+  consumePasswordRecoveryUrl,
+  isPasswordRecoveryUrl,
+  type RecoveryLinkResult,
+} from '@/features/auth/recoveryLinking';
+import { useI18n } from '@/i18n';
+import { authStorage } from '@/lib/authStorage';
 import { getSupabaseClient } from '@/lib/supabase';
 import { loadCurrentProfile } from '@/services/profileService';
 import type { Profile } from '@/types/database';
-import { useI18n } from '@/i18n';
 import { localizeError } from '@/utils/errors';
+
+export type RecoveryErrorReason = 'expired' | 'invalid' | 'failed' | 'interrupted';
 
 type AuthContextValue = {
   isConfigured: boolean;
@@ -24,7 +35,10 @@ type AuthContextValue = {
   user: User | null;
   profile: Profile | null;
   profileError: string | null;
+  isPasswordRecovery: boolean;
+  recoveryError: RecoveryErrorReason | null;
   refreshProfile: () => Promise<void>;
+  completePasswordRecovery: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -37,12 +51,79 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [profileError, setProfileError] = useState<string | null>(null);
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
+  const [recoveryError, setRecoveryError] = useState<RecoveryErrorReason | null>(null);
   const userIdRef = useRef<string | null>(null);
   const hydrateIdRef = useRef(0);
+  const processedRecoveryUrlsRef = useRef(new Set<string>());
+  const recoveryReadyRef = useRef(!isConfigured);
+  const sessionReadyRef = useRef(!isConfigured);
+  const linkingUrl = Linking.useLinkingURL();
 
   useEffect(() => {
     tRef.current = t;
   }, [t]);
+
+  const syncLoading = useCallback(() => {
+    if (recoveryReadyRef.current && sessionReadyRef.current) {
+      setIsLoading(false);
+    }
+  }, []);
+
+  const persistRecoveryFlag = useCallback(async (active: boolean) => {
+    if (active) {
+      await authStorage.setItem(STORAGE_KEYS.passwordRecovery, '1');
+      return;
+    }
+
+    await authStorage.removeItem(STORAGE_KEYS.passwordRecovery);
+  }, []);
+
+  const applyRecoveryResult = useCallback(
+    async (result: RecoveryLinkResult) => {
+      if (result.status === 'ignored') {
+        return;
+      }
+
+      if (result.status === 'recovered') {
+        setIsPasswordRecovery(true);
+        setRecoveryError(null);
+        await persistRecoveryFlag(true);
+        clearRecoveryParamsFromUrl();
+        return;
+      }
+
+      setIsPasswordRecovery(true);
+      setRecoveryError(result.reason);
+      await persistRecoveryFlag(false);
+      clearRecoveryParamsFromUrl();
+    },
+    [persistRecoveryFlag],
+  );
+
+  const handleRecoveryUrl = useCallback(
+    async (url: string | null) => {
+      if (!url || !isConfigured) {
+        return;
+      }
+
+      const targetUrl = Linking.unwrapDevLaunchURL(url) || url;
+      if (!isPasswordRecoveryUrl(targetUrl) || processedRecoveryUrlsRef.current.has(targetUrl)) {
+        return;
+      }
+
+      processedRecoveryUrlsRef.current.add(targetUrl);
+      const result = await consumePasswordRecoveryUrl(targetUrl);
+      await applyRecoveryResult(result);
+    },
+    [applyRecoveryResult, isConfigured],
+  );
+
+  const completePasswordRecovery = useCallback(async () => {
+    setIsPasswordRecovery(false);
+    setRecoveryError(null);
+    await persistRecoveryFlag(false);
+  }, [persistRecoveryFlag]);
 
   const loadProfileForUser = useCallback(async (userId: string | null) => {
     if (!userId) {
@@ -90,7 +171,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
         if (mounted && hydrateId === hydrateIdRef.current) {
           setProfile(null);
           setProfileError(null);
-          setIsLoading(false);
+          sessionReadyRef.current = true;
+          syncLoading();
         }
         return;
       }
@@ -115,14 +197,51 @@ export function AuthProvider({ children }: PropsWithChildren) {
         setProfileError(localizeError(error, tRef.current, 'errors.loadProfile'));
       } finally {
         if (mounted && hydrateId === hydrateIdRef.current) {
-          setIsLoading(false);
+          sessionReadyRef.current = true;
+          syncLoading();
         }
       }
     }
 
-    void supabase.auth.getSession().then(({ data }) => hydrate(data.session, true));
+    async function bootstrap() {
+      const initialUrl = await Linking.getInitialURL();
+      await handleRecoveryUrl(initialUrl);
 
-    const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      const storedRecovery = await authStorage.getItem(STORAGE_KEYS.passwordRecovery);
+      const { data } = await supabase.auth.getSession();
+      if (!mounted) {
+        return;
+      }
+
+      if (storedRecovery === '1') {
+        if (data.session) {
+          setIsPasswordRecovery(true);
+          setRecoveryError(null);
+        } else {
+          setIsPasswordRecovery(true);
+          setRecoveryError('interrupted');
+          await persistRecoveryFlag(false);
+        }
+      }
+
+      recoveryReadyRef.current = true;
+      await hydrate(data.session, true);
+    }
+
+    void bootstrap();
+
+    const { data } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsPasswordRecovery(true);
+        setRecoveryError(null);
+        void persistRecoveryFlag(true);
+      }
+
+      if (event === 'SIGNED_OUT') {
+        setIsPasswordRecovery(false);
+        void persistRecoveryFlag(false);
+      }
+
       void hydrate(nextSession, false);
     });
 
@@ -130,7 +249,15 @@ export function AuthProvider({ children }: PropsWithChildren) {
       mounted = false;
       data.subscription.unsubscribe();
     };
-  }, [isConfigured]);
+  }, [handleRecoveryUrl, isConfigured, persistRecoveryFlag, syncLoading]);
+
+  useEffect(() => {
+    if (!isConfigured || !linkingUrl) {
+      return;
+    }
+
+    void handleRecoveryUrl(linkingUrl);
+  }, [handleRecoveryUrl, isConfigured, linkingUrl]);
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -140,9 +267,22 @@ export function AuthProvider({ children }: PropsWithChildren) {
       user: session?.user ?? null,
       profile,
       profileError,
+      isPasswordRecovery,
+      recoveryError,
       refreshProfile,
+      completePasswordRecovery,
     }),
-    [isConfigured, isLoading, session, profile, profileError, refreshProfile],
+    [
+      completePasswordRecovery,
+      isConfigured,
+      isLoading,
+      isPasswordRecovery,
+      profile,
+      profileError,
+      recoveryError,
+      refreshProfile,
+      session,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

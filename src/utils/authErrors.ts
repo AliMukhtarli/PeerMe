@@ -61,3 +61,43 @@ export function getLoginFailure(error: unknown): LoginFailure {
     messageKey: 'errors.loginFailed',
   };
 }
+
+export function getPasswordUpdateFailure(error: unknown): TranslationKey {
+  const code = getAuthErrorCode(error);
+  const rawMessage = getErrorMessage(error, '').toLowerCase();
+
+  if (code === 'same_password' || rawMessage.includes('different from the old password')) {
+    return 'errors.passwordSame';
+  }
+
+  if (code === 'weak_password' || rawMessage.includes('at least') || rawMessage.includes('weak')) {
+    return 'validation.passwordLength';
+  }
+
+  if (
+    rawMessage.includes('expired') ||
+    rawMessage.includes('session') ||
+    rawMessage.includes('jwt') ||
+    code === 'session_not_found'
+  ) {
+    return 'errors.recoveryExpired';
+  }
+
+  return 'errors.updatePassword';
+}
+
+export function getRecoveryLinkFailure(reason: 'expired' | 'invalid' | 'failed' | 'interrupted'): TranslationKey {
+  if (reason === 'expired') {
+    return 'errors.recoveryExpired';
+  }
+
+  if (reason === 'invalid') {
+    return 'errors.recoveryInvalid';
+  }
+
+  if (reason === 'interrupted') {
+    return 'errors.recoveryInterrupted';
+  }
+
+  return 'errors.recoveryFailed';
+}

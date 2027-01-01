@@ -23,10 +23,11 @@ SplashScreen.preventAutoHideAsync();
 
 function RootNavigator() {
   const { colors, scheme } = useTheme();
-  const { isConfigured, isLoading, session, user, profile, profileError } = useAuth();
+  const { isConfigured, isLoading, session, user, profile, profileError, isPasswordRecovery } = useAuth();
   const signedIn = Boolean(session);
   const verified = isEmailVerified(user);
   const profileReady = isProfileReady(profile);
+  const recovering = isPasswordRecovery;
   const authSettled = !isLoading;
 
   useEffect(() => {
@@ -53,18 +54,19 @@ function RootNavigator() {
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
         <Stack.Screen name="index" />
+        <Stack.Screen name="reset-password" />
         <Stack.Protected
-          guard={authSettled && (!isConfigured || !signedIn || !verified)}
+          guard={authSettled && (!isConfigured || !signedIn || !verified) && !recovering}
           redirectTo="index">
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
         <Stack.Protected
-          guard={authSettled && isConfigured && signedIn && verified && !profileReady && !profileError}
+          guard={authSettled && isConfigured && signedIn && verified && !profileReady && !profileError && !recovering}
           redirectTo="index">
           <Stack.Screen name="complete-profile" />
         </Stack.Protected>
         <Stack.Protected
-          guard={authSettled && isConfigured && signedIn && verified && profileReady}
+          guard={authSettled && isConfigured && signedIn && verified && profileReady && !recovering}
           redirectTo="index">
           <Stack.Screen name="(app)" />
         </Stack.Protected>

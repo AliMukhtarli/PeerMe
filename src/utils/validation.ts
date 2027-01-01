@@ -108,6 +108,21 @@ export function validatePassword(password: string): TranslationKey | undefined {
   return undefined;
 }
 
+export function validatePasswordConfirmation(
+  password: string,
+  confirmation: string,
+): TranslationKey | undefined {
+  if (!confirmation) {
+    return 'validation.passwordConfirmRequired';
+  }
+
+  if (password !== confirmation) {
+    return 'validation.passwordMismatch';
+  }
+
+  return undefined;
+}
+
 export function validateRequiredName(value: string, field: 'firstName' | 'lastName'): TranslationKey | undefined {
   if (!value.trim()) {
     return field === 'firstName' ? 'validation.firstNameRequired' : 'validation.lastNameRequired';
