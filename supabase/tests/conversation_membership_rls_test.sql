@@ -216,11 +216,17 @@ select set_config(
   true
 );
 
-select lives_ok(
-  $$update public.conversation_members
-    set last_read_at = now()
+update public.conversation_members
+set last_read_at = now()
+where conversation_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+  and user_id = '22222222-2222-2222-2222-222222222222';
+
+select results_eq(
+  $$select last_read_at is not null
+    from public.conversation_members
     where conversation_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
       and user_id = '22222222-2222-2222-2222-222222222222'$$,
+  array[true],
   'a member can update their own last_read_at'
 );
 
@@ -277,6 +283,14 @@ select lives_ok(
   $$insert into public.conversations (type, title, created_by)
     values ('direct', 'New direct chat', '11111111-1111-1111-1111-111111111111')$$,
   'an authenticated student can still create a conversation they own'
+);
+
+select throws_ok(
+  $$insert into public.conversations (type, title, created_by)
+    values ('direct', 'Spoofed owner', '22222222-2222-2222-2222-222222222222')$$,
+  '42501',
+  null,
+  'an authenticated student cannot create a conversation owned by another student'
 );
 
 select * from finish();
