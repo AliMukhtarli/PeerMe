@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 
@@ -27,6 +28,7 @@ import {
   saveOwnPresence,
   subscribeCampusPresence,
 } from '@/repositories/campusRepository';
+import { getOrCreateDirectConversation } from '@/repositories/messageRepository';
 import { fetchEducationPrograms, fetchProfilesByIds } from '@/repositories/profileRepository';
 import { resolveAvatarUrl } from '@/services/profileService';
 import type { CampusPresence, CampusSeat, EducationProgram, Profile } from '@/types/database';
@@ -72,6 +74,8 @@ export function CampusHome() {
   const [seatSaving, setSeatSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [seatError, setSeatError] = useState<string | null>(null);
+  const [dmLoadingUserId, setDmLoadingUserId] = useState<string | null>(null);
+  const [dmError, setDmError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
@@ -258,6 +262,24 @@ export function CampusHome() {
     }
   }
 
+  async function startDirectMessage(peerUserId: string) {
+    if (!user?.id || peerUserId === user.id) {
+      return;
+    }
+
+    setDmLoadingUserId(peerUserId);
+    setDmError(null);
+
+    try {
+      const conversation = await getOrCreateDirectConversation(user.id, peerUserId);
+      router.push(`/messages/${conversation.id}`);
+    } catch (messageError) {
+      setDmError(localizeError(messageError, t, 'errors.startConversation'));
+    } finally {
+      setDmLoadingUserId(null);
+    }
+  }
+
   return (
     <Screen title={t('campus.title')} subtitle={t('campus.subtitle')}>
       {loading ? <LoadingState label={t('campus.loading')} /> : null}
@@ -368,6 +390,7 @@ export function CampusHome() {
           <Card>
             <View style={{ gap: spacing.md }}>
               <AppText variant="heading">{t('campus.onCampusNow')}</AppText>
+              {dmError ? <AppText tone="danger">{dmError}</AppText> : null}
               {directory.length === 0 ? (
                 <EmptyState title={t('campus.noStudentsTitle')} description={t('campus.noStudentsBody')} />
               ) : (
@@ -375,6 +398,8 @@ export function CampusHome() {
                   const name = getProfileDisplayName(profile, t('app.studentFallback'));
                   const statusKey = STATUS_KEYS[toVisibleStatus(presence.availability_status)];
                   const seat = presence.seat_id ? seatsById.get(presence.seat_id) : null;
+                  const isSelf = presence.user_id === user?.id;
+                  const openingConversation = dmLoadingUserId === presence.user_id;
 
                   return (
                     <View key={presence.id} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
@@ -385,6 +410,15 @@ export function CampusHome() {
                           {seat ? t('campus.directorySeat', { status: t(statusKey), seat: seat.label }) : t(statusKey)}
                         </AppText>
                       </View>
+                      {isSelf ? null : (
+                        <Button
+                          label={openingConversation ? t('campus.startingConversation') : t('campus.messageStudent')}
+                          variant="secondary"
+                          loading={openingConversation}
+                          disabled={Boolean(dmLoadingUserId) && !openingConversation}
+                          onPress={() => void startDirectMessage(presence.user_id)}
+                        />
+                      )}
                     </View>
                   );
                 })

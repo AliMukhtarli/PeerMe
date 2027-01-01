@@ -38,6 +38,36 @@ export async function fetchMessages(conversationId: string): Promise<Message[]> 
   return data ?? [];
 }
 
+export async function getOrCreateDirectConversation(currentUserId: string, peerUserId: string): Promise<Conversation> {
+  if (currentUserId === peerUserId) {
+    throw new Error('errors.cannotMessageSelf');
+  }
+
+  const supabase = getSupabaseClient();
+  const { data: conversationId, error } = await supabase.rpc('get_or_create_direct_conversation', {
+    peer_id: peerUserId,
+  });
+
+  if (error) {
+    if (error.message.toLowerCase().includes('yourself')) {
+      throw new Error('errors.cannotMessageSelf');
+    }
+
+    throw error;
+  }
+
+  if (!conversationId) {
+    throw new Error('errors.startConversation');
+  }
+
+  const conversation = await fetchConversation(conversationId);
+  if (!conversation) {
+    throw new Error('errors.startConversation');
+  }
+
+  return conversation;
+}
+
 export async function sendMessage(input: {
   conversationId: string;
   senderId: string;

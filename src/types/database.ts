@@ -219,7 +219,14 @@ export type Database = {
       };
     };
     Views: Record<string, never>;
-    Functions: Record<string, never>;
+    Functions: {
+      get_or_create_direct_conversation: {
+        Args: {
+          peer_id: string;
+        };
+        Returns: string;
+      };
+    };
     Enums: {
       presence_status: PresenceStatus;
       conversation_type: ConversationType;
