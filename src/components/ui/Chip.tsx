@@ -19,7 +19,7 @@ export function Chip({ label, selected = false, onPress }: ChipProps) {
       accessibilityState={{ selected }}
       onPress={onPress}
       style={{
-        minHeight: minTouchTarget - 8,
+        minHeight: minTouchTarget,
         borderRadius: radius.pill,
         paddingHorizontal: spacing.md,
         justifyContent: 'center',

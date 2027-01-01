@@ -11,7 +11,7 @@ export const homePreview = {
   availablePeers: [
     { id: 'preview-1', name: 'Aylin M.', program: 'Full Stack Web', status: 'Available for Help' },
     { id: 'preview-2', name: 'Rauf K.', program: 'Cyber', status: 'Available for Help' },
-    { id: 'preview-3', name: 'Nigar S.', program: 'Machine Learning', status: 'Open to Collaborate' },
+    { id: 'preview-3', name: 'Nigar S.', program: 'Machine Learning', status: 'Studying' },
   ],
   recentSessions: [
     { id: 'preview-session-1', title: 'C pointers clinic', topic: 'Low-level debugging', when: 'Today · 16:00' },

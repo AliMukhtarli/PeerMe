@@ -100,6 +100,9 @@ export default function EditProfileScreen() {
         <Input label={t('auth.lastName')} value={lastName} onChangeText={setLastName} />
         <Input label={t('profile.shortBio')} value={bio} onChangeText={setBio} multiline />
         <Input label={t('profile.skills')} value={skills} onChangeText={setSkills} placeholder={t('profile.skillsPlaceholder')} />
+        <AppText variant="label" tone="secondary">
+          {t('auth.educationProgram')}
+        </AppText>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
           {programs.map((item) => (
             <Chip

@@ -1,6 +1,12 @@
 :root {
-  --font-display: Outfit, ui-sans-serif, system-ui, sans-serif;
-  --font-body: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: Outfit_700Bold, Outfit, ui-sans-serif, system-ui, sans-serif;
+  --font-body: DMSans_400Regular, "DM Sans", ui-sans-serif, system-ui, sans-serif;
+}
+
+html[lang='az'],
+html[lang='ru'] {
+  --font-display: NotoSans_700Bold, "Noto Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-body: NotoSans_400Regular, "Noto Sans", ui-sans-serif, system-ui, sans-serif;
 }
 
 html,
@@ -10,10 +16,12 @@ body {
   margin: 0;
   overflow-x: hidden;
   overflow-y: auto;
+  background-color: #ffffff;
 }
 
 body {
   min-height: 100vh;
+  font-family: var(--font-body);
 }
 
 #root {

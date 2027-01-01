@@ -4,11 +4,13 @@ import { Tabs } from 'expo-router';
 import { useBreakpoint } from '@/hooks/useBreakpoint';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme';
+import { getTypography } from '@/theme/tokens';
 
 export default function TabsLayout() {
-  const { colors, typography } = useTheme();
+  const { colors } = useTheme();
   const { showSidebar } = useBreakpoint();
-  const { t } = useI18n();
+  const { language, t } = useI18n();
+  const typography = getTypography(language);
 
   return (
     <Tabs

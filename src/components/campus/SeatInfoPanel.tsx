@@ -44,8 +44,10 @@ export function SeatInfoPanel({
   if (!seatLabel) {
     return (
       <Card>
-        <AppText variant="heading">{t('campus.seatPanelTitle')}</AppText>
-        <AppText tone="secondary">{t('campus.seatPanelHint')}</AppText>
+        <View style={{ gap: spacing.sm }}>
+          <AppText variant="heading">{t('campus.seatPanelTitle')}</AppText>
+          <AppText tone="secondary">{t('campus.seatPanelHint')}</AppText>
+        </View>
       </Card>
     );
   }

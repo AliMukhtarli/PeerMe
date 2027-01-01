@@ -71,7 +71,11 @@ export function Screen({
         {children}
       </ScrollView>
     ) : (
-      <View style={[usePageScroll ? contentPadding : { flex: 1, paddingHorizontal: spacing.lg }, contentStyle]}>
+      <View
+        style={[
+          usePageScroll ? contentPadding : { flex: 1, paddingHorizontal: spacing.lg, paddingBottom: spacing.xxxl, gap: spacing.md },
+          contentStyle,
+        ]}>
         {children}
       </View>
     );
@@ -80,7 +84,7 @@ export function Screen({
     <SafeAreaView
       style={{
         flex: usePageScroll ? undefined : 1,
-        minHeight: usePageScroll ? '100%' : undefined,
+        minHeight: usePageScroll ? '100vh' : undefined,
         backgroundColor: colors.background,
         width: '100%',
       }}

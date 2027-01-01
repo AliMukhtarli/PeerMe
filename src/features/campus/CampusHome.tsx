@@ -44,8 +44,15 @@ const STATUS_KEYS: Record<PresenceStatusId, TranslationKey> = {
   studying: 'campus.statusStudying',
   need_help: 'campus.statusNeedHelp',
   available_for_help: 'campus.statusAvailable',
-  open_to_collaborate: 'campus.statusCollaborate',
 };
+
+function toVisibleStatus(status: CampusPresence['availability_status'] | undefined): PresenceStatusId {
+  if (status === 'need_help' || status === 'available_for_help') {
+    return status;
+  }
+
+  return 'studying';
+}
 
 export function CampusHome() {
   const { user } = useAuth();
@@ -100,7 +107,7 @@ export function CampusHome() {
 
         setOwnPresence(nextOwn);
         setOwnSeatRecord(resolvedOwnSeat);
-        setStatus(nextOwn?.availability_status ?? 'studying');
+        setStatus(toVisibleStatus(nextOwn?.availability_status));
         setSeats(nextSeats);
         setPrograms(nextPrograms);
         setDirectory(
@@ -366,7 +373,7 @@ export function CampusHome() {
               ) : (
                 directory.map(({ presence, profile, avatarUrl }) => {
                   const name = getProfileDisplayName(profile, t('app.studentFallback'));
-                  const statusKey = STATUS_KEYS[presence.availability_status] ?? 'campus.statusStudying';
+                  const statusKey = STATUS_KEYS[toVisibleStatus(presence.availability_status)];
                   const seat = presence.seat_id ? seatsById.get(presence.seat_id) : null;
 
                   return (

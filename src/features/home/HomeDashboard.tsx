@@ -55,7 +55,7 @@ export function HomeDashboard() {
   const { isDesktop } = useBreakpoint();
   const { t, formatDateTime } = useI18n();
   const studentFallback = t('app.studentFallback');
-  const firstName = profile?.first_name ?? 'there';
+  const firstName = profile?.first_name ?? t('home.welcomeFallback');
   const [data, setData] = useState<HomeData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);

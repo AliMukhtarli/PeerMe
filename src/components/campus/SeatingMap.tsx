@@ -160,7 +160,6 @@ export function SeatingMap({
                 const occupied = Boolean(occupant);
                 const selected = selectedLabel === seat.label;
                 const ownSeat = ownSeatLabel === seat.label;
-                const endDesk = seat.kind === 'end-desk';
 
                 return (
                   <Pressable
@@ -181,8 +180,8 @@ export function SeatingMap({
                       top: `${(seat.y / layout.height) * 100}%`,
                       width: `${(seat.width / layout.width) * 100}%`,
                       height: `${(seat.height / layout.height) * 100}%`,
-                      borderRadius: endDesk ? radius.sm : 8,
-                      backgroundColor: occupied ? brand.red : endDesk ? tableColor : AVAILABLE_SEAT,
+                      borderRadius: 8,
+                      backgroundColor: occupied ? brand.red : AVAILABLE_SEAT,
                       borderWidth: ownSeat ? 3 : selected ? 2 : 1,
                       borderColor: ownSeat
                         ? brand.yellow
@@ -190,9 +189,7 @@ export function SeatingMap({
                           ? colors.accent
                           : occupied
                             ? brand.red
-                            : endDesk
-                              ? tableBorder
-                              : AVAILABLE_SEAT_BORDER,
+                            : AVAILABLE_SEAT_BORDER,
                       alignItems: 'center',
                       justifyContent: 'center',
                       overflow: 'hidden',
@@ -204,9 +201,7 @@ export function SeatingMap({
                         {initialsFromName(occupant?.name ?? '') || 'P'}
                       </AppText>
                     ) : (
-                      <AppText
-                        variant="caption"
-                        style={{ color: endDesk ? (scheme === 'dark' ? colors.text : brand.deepDark) : brand.deepDark, fontSize: 8 }}>
+                      <AppText variant="caption" style={{ color: brand.deepDark, fontSize: 8 }}>
                         {seat.seatNumber}
                       </AppText>
                     )}

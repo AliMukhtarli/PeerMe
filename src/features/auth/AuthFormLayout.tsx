@@ -24,8 +24,10 @@ export function AuthFormLayout({ children }: PropsWithChildren) {
         maxWidth: formWidth,
         alignSelf: 'center',
       }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <BrandMark />
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: spacing.sm }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <BrandMark />
+        </View>
         <ThemeToggle />
       </View>
       <LanguageSelector />

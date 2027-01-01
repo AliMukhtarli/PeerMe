@@ -1,9 +1,10 @@
 import { Text, type TextProps, type TextStyle } from 'react-native';
 
+import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme';
-import { typography } from '@/theme/tokens';
+import { getTypography, type TypographyScale } from '@/theme/tokens';
 
-type TextVariant = keyof typeof typography;
+type TextVariant = keyof TypographyScale;
 type TextTone = 'primary' | 'secondary' | 'inverse' | 'accent' | 'danger' | 'success';
 
 type AppTextProps = TextProps & {
@@ -20,6 +21,8 @@ export function AppText({
   ...props
 }: AppTextProps) {
   const { colors } = useTheme();
+  const { language } = useI18n();
+  const typography = getTypography(language);
 
   const color =
     tone === 'secondary'

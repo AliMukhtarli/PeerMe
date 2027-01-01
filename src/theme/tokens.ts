@@ -24,7 +24,25 @@ export const radius = {
   pill: 999,
 } as const;
 
-export const typography = {
+export type TypographyStyle = {
+  fontFamily: string;
+  fontSize: number;
+  lineHeight: number;
+  letterSpacing?: number;
+};
+
+export type TypographyScale = {
+  display: TypographyStyle;
+  title: TypographyStyle;
+  heading: TypographyStyle;
+  body: TypographyStyle;
+  bodyMedium: TypographyStyle;
+  caption: TypographyStyle;
+  label: TypographyStyle;
+  button: TypographyStyle;
+};
+
+const englishTypography: TypographyScale = {
   display: {
     fontFamily: 'Outfit_700Bold',
     fontSize: 34,
@@ -68,7 +86,57 @@ export const typography = {
     fontSize: 16,
     lineHeight: 20,
   },
-} as const;
+};
+
+const scriptTypography: TypographyScale = {
+  display: {
+    fontFamily: 'NotoSans_700Bold',
+    fontSize: 34,
+    lineHeight: 42,
+  },
+  title: {
+    fontFamily: 'NotoSans_600SemiBold',
+    fontSize: 24,
+    lineHeight: 32,
+  },
+  heading: {
+    fontFamily: 'NotoSans_600SemiBold',
+    fontSize: 18,
+    lineHeight: 26,
+  },
+  body: {
+    fontFamily: 'NotoSans_400Regular',
+    fontSize: 16,
+    lineHeight: 24,
+  },
+  bodyMedium: {
+    fontFamily: 'NotoSans_500Medium',
+    fontSize: 16,
+    lineHeight: 24,
+  },
+  caption: {
+    fontFamily: 'NotoSans_400Regular',
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  label: {
+    fontFamily: 'NotoSans_600SemiBold',
+    fontSize: 13,
+    lineHeight: 18,
+    letterSpacing: 0.2,
+  },
+  button: {
+    fontFamily: 'NotoSans_600SemiBold',
+    fontSize: 16,
+    lineHeight: 22,
+  },
+};
+
+export const typography = englishTypography;
+
+export function getTypography(language: 'az' | 'en' | 'ru'): TypographyScale {
+  return language === 'en' ? englishTypography : scriptTypography;
+}
 
 export const elevation = {
   none: {

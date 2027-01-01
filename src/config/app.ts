@@ -16,7 +16,6 @@ export const PRESENCE_STATUSES = [
   { id: 'studying', label: 'Studying' },
   { id: 'need_help', label: 'Need Help' },
   { id: 'available_for_help', label: 'Available for Help' },
-  { id: 'open_to_collaborate', label: 'Open to Collaborate' },
 ] as const;
 
 export type PresenceStatusId = (typeof PRESENCE_STATUSES)[number]['id'];

@@ -12,4 +12,7 @@ export {
   sidebarWidth,
   spacing,
   typography,
+  getTypography,
+  type TypographyScale,
+  type TypographyStyle,
 } from '@/theme/tokens';

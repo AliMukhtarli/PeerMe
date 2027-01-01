@@ -56,7 +56,7 @@ export function Button({
       {loading ? (
         <ActivityIndicator color={variant === 'primary' || variant === 'danger' ? colors.textInverse : colors.primary} />
       ) : (
-        <AppText variant="button" tone={textTone}>
+        <AppText variant="button" tone={textTone} align="center">
           {label}
         </AppText>
       )}

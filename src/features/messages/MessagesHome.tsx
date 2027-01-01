@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { Screen } from '@/components/layout/Screen';
 import { AppText } from '@/components/ui/AppText';
 import { Avatar } from '@/components/ui/Avatar';
-import { PressableCard } from '@/components/ui/Card';
+import { Card, PressableCard } from '@/components/ui/Card';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/Feedback';
 import { useI18n } from '@/i18n';
 import { fetchConversations } from '@/repositories/messageRepository';
@@ -64,7 +64,9 @@ export function MessagesHome() {
       ) : null}
 
       {!loading && !error && conversations.length === 0 ? (
-        <EmptyState title={t('messages.emptyTitle')} description={t('messages.emptyBody')} />
+        <Card>
+          <EmptyState title={t('messages.emptyTitle')} description={t('messages.emptyBody')} />
+        </Card>
       ) : null}
 
       {!loading && !error

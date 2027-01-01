@@ -153,6 +153,7 @@ export const az: TranslationTree = {
   },
   home: {
     welcome: 'Xoş gəldiniz, {name}',
+    welcomeFallback: 'tələbə',
     subtitle: 'PeerMe kampus paneli',
     loading: 'Kampus fəaliyyəti yüklənir',
     unavailable: 'Panel əlçatan deyil',
@@ -197,7 +198,7 @@ export const az: TranslationTree = {
       'Kampus oturacaq planı gələcəkdə konfiqurasiya olunan xəritədən yüklənəcək. PeerMe oturacaq yerləri uydurmur.',
     seatingTitle: 'Kampus oturacaq xəritəsi',
     seatingBody:
-      'Giriş yuxarıdadır. Sol masalar 1–4-də 10 oturacaq var. Sağ masa 1-də 8 oturacaq, sağ masalar 2–4-də isə 9 oturacaq var; hər birinin sol ucuna birnəfərlik ayrıca masa birləşdirilib. Hər iki alt masada 5 oturacaq var.',
+      'Giriş yuxarıdadır. Sol masalar 1–4-də 10 oturacaq var. Sağ masa 1-də 8 oturacaq, sağ masalar 2–4-də isə 9 oturacaq var; hər masanın sol tərəfində əlavə bir oturacaq yerləşir. Hər iki alt masada 5 oturacaq var.',
     seatingScrollHint: 'Tam oturacaq düzülüşünü görmək üçün yan tərəfə sürüşdürün.',
     entrance: 'Kampus girişi',
     leftTable: 'Sol masa {number}',
@@ -235,7 +236,6 @@ export const az: TranslationTree = {
     statusStudying: 'Dərs oxuyur',
     statusNeedHelp: 'Kömək lazımdır',
     statusAvailable: 'Köməyə hazırdır',
-    statusCollaborate: 'Əməkdaşlığa açıqdır',
   },
   messages: {
     title: 'Mesajlar',

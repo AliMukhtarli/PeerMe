@@ -8,7 +8,7 @@ import {
   useState,
   type PropsWithChildren,
 } from 'react';
-import { Appearance, useColorScheme as useSystemColorScheme } from 'react-native';
+import { Appearance, Platform, useColorScheme as useSystemColorScheme } from 'react-native';
 
 import { STORAGE_KEYS } from '@/config/app';
 import { palettes, type ColorSchemeName, type ThemeColors } from '@/theme/colors';
@@ -79,6 +79,16 @@ export function ThemeProvider({ children }: PropsWithChildren) {
     preference,
     systemScheme === 'dark' || systemScheme === 'light' ? systemScheme : Appearance.getColorScheme(),
   );
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') {
+      return;
+    }
+
+    const background = palettes[scheme].background;
+    document.documentElement.style.backgroundColor = background;
+    document.body.style.backgroundColor = background;
+  }, [scheme]);
 
   const toggleScheme = useCallback(() => {
     setPreference(scheme === 'dark' ? 'light' : 'dark');

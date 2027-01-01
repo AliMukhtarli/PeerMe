@@ -29,7 +29,7 @@ export function BrandMark({ compact = false }: BrandMarkProps) {
             P
           </AppText>
         </View>
-        <View>
+        <View style={{ flex: 1, minWidth: 0 }}>
           <AppText variant={compact ? 'heading' : 'display'}>{APP_NAME}</AppText>
           {compact ? null : (
             <AppText variant="caption" tone="secondary">
