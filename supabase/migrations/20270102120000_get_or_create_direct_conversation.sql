@@ -9,6 +9,8 @@ as $$
 declare
   caller_id uuid := auth.uid();
   conversation_id uuid;
+  lock_user_a uuid;
+  lock_user_b uuid;
 begin
   if caller_id is null then
     raise exception 'Not authenticated';
@@ -21,6 +23,19 @@ begin
   if not exists (select 1 from public.profiles where id = peer_id) then
     raise exception 'Peer student profile not found';
   end if;
+
+  if caller_id < peer_id then
+    lock_user_a := caller_id;
+    lock_user_b := peer_id;
+  else
+    lock_user_a := peer_id;
+    lock_user_b := caller_id;
+  end if;
+
+  perform pg_advisory_xact_lock(
+    hashtext(lock_user_a::text),
+    hashtext(lock_user_b::text)
+  );
 
   select c.id
   into conversation_id
@@ -63,5 +78,5 @@ begin
 end;
 $$;
 
-revoke all on function public.get_or_create_direct_conversation(uuid) from public;
+revoke all on function public.get_or_create_direct_conversation(uuid) from public, anon;
 grant execute on function public.get_or_create_direct_conversation(uuid) to authenticated;
