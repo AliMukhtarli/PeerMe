@@ -10,7 +10,13 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/ui/Feedback';
 import { Input } from '@/components/ui/Input';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useI18n } from '@/i18n';
-import { fetchConversation, fetchMessages, sendMessage } from '@/repositories/messageRepository';
+import {
+  fetchConversation,
+  fetchMessages,
+  mergeMessagesById,
+  sendMessage,
+  subscribeToConversationMessages,
+} from '@/repositories/messageRepository';
 import { fetchProfilesByIds } from '@/repositories/profileRepository';
 import type { Conversation, Message, Profile } from '@/types/database';
 import { useTheme } from '@/theme';
@@ -70,6 +76,35 @@ export default function ConversationScreen() {
     };
   }, [id, reloadKey, t]);
 
+  useEffect(() => {
+    if (!id || !conversation) {
+      return;
+    }
+
+    const unsubscribe = subscribeToConversationMessages(id, (message) => {
+      setMessages((current) => mergeMessagesById(current, message));
+
+      setProfiles((current) => {
+        if (current[message.sender_id]) {
+          return current;
+        }
+
+        void fetchProfilesByIds([message.sender_id]).then((senderProfiles) => {
+          const nextProfile = senderProfiles[0];
+          if (!nextProfile) {
+            return;
+          }
+
+          setProfiles((latest) => (latest[nextProfile.id] ? latest : { ...latest, [nextProfile.id]: nextProfile }));
+        });
+
+        return current;
+      });
+    });
+
+    return unsubscribe;
+  }, [conversation, id]);
+
   async function handleSend() {
     if (!id || !user?.id || !draft.trim()) {
       return;
@@ -84,7 +119,7 @@ export default function ConversationScreen() {
         senderId: user.id,
         body: draft.trim(),
       });
-      setMessages((current) => [...current, nextMessage]);
+      setMessages((current) => mergeMessagesById(current, nextMessage));
       setDraft('');
     } catch (sendError) {
       setError(localizeError(sendError, t, 'errors.sendMessage'));

@@ -1,3 +1,5 @@
+import type { RealtimeChannel } from '@supabase/supabase-js';
+
 import { getSupabaseClient } from '@/lib/supabase';
 import type { Conversation, Message } from '@/types/database';
 
@@ -89,4 +91,60 @@ export async function sendMessage(input: {
   }
 
   return data;
+}
+
+export function subscribeToConversationMessages(
+  conversationId: string,
+  onInsert: (message: Message) => void,
+): () => void {
+  const supabase = getSupabaseClient();
+  const channel: RealtimeChannel = supabase
+    .channel(`conversation-messages:${conversationId}`)
+    .on(
+      'postgres_changes',
+      {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'messages',
+        filter: `conversation_id=eq.${conversationId}`,
+      },
+      (payload) => {
+        onInsert(payload.new as Message);
+      },
+    )
+    .subscribe();
+
+  return () => {
+    void supabase.removeChannel(channel);
+  };
+}
+
+export function subscribeToConversationInbox(onChange: () => void): () => void {
+  const supabase = getSupabaseClient();
+  const channel: RealtimeChannel = supabase
+    .channel('conversation-inbox')
+    .on(
+      'postgres_changes',
+      {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'conversations',
+      },
+      () => {
+        onChange();
+      },
+    )
+    .subscribe();
+
+  return () => {
+    void supabase.removeChannel(channel);
+  };
+}
+
+export function mergeMessagesById(current: Message[], incoming: Message): Message[] {
+  if (current.some((message) => message.id === incoming.id)) {
+    return current;
+  }
+
+  return [...current, incoming];
 }

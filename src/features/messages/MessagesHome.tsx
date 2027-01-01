@@ -8,7 +8,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { Card, PressableCard } from '@/components/ui/Card';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/Feedback';
 import { useI18n } from '@/i18n';
-import { fetchConversations } from '@/repositories/messageRepository';
+import { fetchConversations, subscribeToConversationInbox } from '@/repositories/messageRepository';
 import type { Conversation } from '@/types/database';
 import { useTheme } from '@/theme';
 import { localizeError } from '@/utils/errors';
@@ -48,6 +48,14 @@ export function MessagesHome() {
       mounted = false;
     };
   }, [reloadKey, t]);
+
+  useEffect(() => {
+    const unsubscribe = subscribeToConversationInbox(() => {
+      setReloadKey((value) => value + 1);
+    });
+
+    return unsubscribe;
+  }, []);
 
   return (
     <Screen title={t('messages.title')} subtitle={t('messages.subtitle')}>
