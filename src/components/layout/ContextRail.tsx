@@ -70,20 +70,23 @@ export function ContextRail() {
     <View
       style={{
         width: rightRailWidth,
-        padding: spacing.lg,
+        alignSelf: 'stretch',
         borderLeftWidth: 1,
         borderLeftColor: colors.border,
         backgroundColor: colors.background,
-        gap: spacing.md,
-        ...(Platform.OS === 'web'
-          ? {
-              position: 'sticky' as const,
-              top: 0,
-              alignSelf: 'flex-start',
-              minHeight: '100vh',
-            }
-          : null),
+        ...(Platform.OS === 'web' ? { minHeight: '100%' } : null),
       }}>
+      <View
+        style={{
+          padding: spacing.lg,
+          gap: spacing.md,
+          ...(Platform.OS === 'web'
+            ? {
+                position: 'sticky' as const,
+                top: 0,
+              }
+            : null),
+        }}>
       {showProfile ? (
         <Card>
           <View style={{ gap: spacing.xs }}>
@@ -137,6 +140,7 @@ export function ContextRail() {
           ) : null}
         </>
       ) : null}
+      </View>
     </View>
   );
 }

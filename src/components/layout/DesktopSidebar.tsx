@@ -44,51 +44,55 @@ export function DesktopSidebar() {
     <View
       style={{
         width: sidebarWidth,
-        paddingHorizontal: spacing.md,
-        paddingVertical: spacing.lg,
+        alignSelf: 'stretch',
         borderRightWidth: 1,
         borderRightColor: colors.border,
         backgroundColor: colors.backgroundElevated,
-        gap: spacing.lg,
-        ...(Platform.OS === 'web'
-          ? {
-              position: 'sticky' as const,
-              top: 0,
-              alignSelf: 'flex-start',
-              minHeight: '100vh',
-            }
-          : { alignSelf: 'stretch' }),
+        ...(Platform.OS === 'web' ? { minHeight: '100%' } : null),
       }}>
-      <BrandMark compact />
-      <View style={{ gap: spacing.xs }}>
-        {NAV_ITEMS.map((item) => {
-          const active = item.match(pathname);
+      <View
+        style={{
+          paddingHorizontal: spacing.md,
+          paddingVertical: spacing.lg,
+          gap: spacing.lg,
+          ...(Platform.OS === 'web'
+            ? {
+                position: 'sticky' as const,
+                top: 0,
+              }
+            : null),
+        }}>
+        <BrandMark compact />
+        <View style={{ gap: spacing.xs }}>
+          {NAV_ITEMS.map((item) => {
+            const active = item.match(pathname);
 
-          return (
-            <Pressable
-              key={item.href}
-              accessibilityRole="button"
-              accessibilityState={{ selected: active }}
-              onPress={() => router.push(item.href)}
-              style={{
-                minHeight: 48,
-                borderRadius: radius.md,
-                paddingHorizontal: spacing.sm,
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: spacing.sm,
-                backgroundColor: active ? colors.primaryMuted : 'transparent',
-              }}>
-              <Ionicons name={item.icon} size={20} color={active ? colors.primary : colors.textSecondary} />
-              <AppText
-                variant="bodyMedium"
-                tone={active ? 'primary' : 'secondary'}
-                style={active ? { color: colors.primary } : undefined}>
-                {t(item.labelKey)}
-              </AppText>
-            </Pressable>
-          );
-        })}
+            return (
+              <Pressable
+                key={item.href}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                onPress={() => router.push(item.href)}
+                style={{
+                  minHeight: 48,
+                  borderRadius: radius.md,
+                  paddingHorizontal: spacing.sm,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: spacing.sm,
+                  backgroundColor: active ? colors.primaryMuted : 'transparent',
+                }}>
+                <Ionicons name={item.icon} size={20} color={active ? colors.primary : colors.textSecondary} />
+                <AppText
+                  variant="bodyMedium"
+                  tone={active ? 'primary' : 'secondary'}
+                  style={active ? { color: colors.primary } : undefined}>
+                  {t(item.labelKey)}
+                </AppText>
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
     </View>
   );

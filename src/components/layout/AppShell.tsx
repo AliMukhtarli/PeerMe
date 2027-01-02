@@ -15,13 +15,14 @@ export function AppShell({ children }: PropsWithChildren) {
     <View
       style={{
         flex: isWeb ? undefined : 1,
-        minHeight: isWeb && showSidebar ? '100vh' : undefined,
+        minHeight: isWeb ? '100vh' : undefined,
         width: '100%',
         flexDirection: showSidebar ? 'row' : 'column',
+        alignItems: 'stretch',
         backgroundColor: colors.background,
       }}>
       {showSidebar ? <DesktopSidebar /> : null}
-      <View style={{ flex: 1, minWidth: 0, width: '100%' }}>{children}</View>
+      <View style={{ flex: 1, minWidth: 0, alignSelf: 'stretch' }}>{children}</View>
       {showRightRail ? <ContextRail /> : null}
     </View>
   );
