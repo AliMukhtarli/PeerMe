@@ -15,6 +15,7 @@ import { detectPreferredLanguage } from '@/i18n/detectLanguage';
 import { localeForLanguage, translate } from '@/i18n/translate';
 import { isAppLanguage, type AppLanguage, type TranslationKey, type TranslationValues } from '@/i18n/types';
 import { useTheme } from '@/theme';
+import { formatDateTimeInBaku } from '@/utils/bakuDateTime';
 
 type I18nContextValue = {
   language: AppLanguage;
@@ -76,7 +77,7 @@ export function I18nProvider({ children }: PropsWithChildren) {
   );
 
   const formatDateTime = useCallback(
-    (value: string | Date) => new Date(value).toLocaleString(localeForLanguage(language)),
+    (value: string | Date) => formatDateTimeInBaku(value, localeForLanguage(language)),
     [language],
   );
 

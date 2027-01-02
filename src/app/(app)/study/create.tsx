@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import { Screen } from '@/components/layout/Screen';
@@ -10,6 +10,7 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { useI18n } from '@/i18n';
 import { createStudySession } from '@/repositories/studyRepository';
 import { useTheme } from '@/theme';
+import { bakuDateTimeToUtcIso, isFutureIsoTimestamp, parseBakuDate, parseBakuTime } from '@/utils/bakuDateTime';
 import { localizeError } from '@/utils/errors';
 
 export default function CreateStudySessionScreen() {
@@ -19,11 +20,19 @@ export default function CreateStudySessionScreen() {
   const [title, setTitle] = useState('');
   const [topic, setTopic] = useState('');
   const [location, setLocation] = useState('');
+  const [date, setDate] = useState('');
+  const [startTime, setStartTime] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  const dateError = date.trim() && !parseBakuDate(date) ? t('validation.sessionDateInvalid') : undefined;
+  const timeError = startTime.trim() && !parseBakuTime(startTime) ? t('validation.sessionTimeInvalid') : undefined;
+  const startsAt = useMemo(() => bakuDateTimeToUtcIso(date, startTime), [date, startTime]);
+  const startInPast = Boolean(startsAt && !isFutureIsoTimestamp(startsAt));
+  const canSave = Boolean(title.trim() && topic.trim() && startsAt && !startInPast);
+
   async function handleSave() {
-    if (!user?.id) {
+    if (!user?.id || !startsAt || startInPast) {
       return;
     }
 
@@ -36,7 +45,7 @@ export default function CreateStudySessionScreen() {
         title: title.trim(),
         topic: topic.trim(),
         locationLabel: location.trim() || undefined,
-        startsAt: new Date().toISOString(),
+        startsAt,
       });
       router.replace(`/study/${session.id}`);
     } catch (saveError) {
@@ -57,7 +66,30 @@ export default function CreateStudySessionScreen() {
           onChangeText={setLocation}
           placeholder={t('study.locationPlaceholder')}
         />
-        <AppText tone="secondary">{t('study.createHint')}</AppText>
+        <Input
+          label={t('study.dateLabel')}
+          value={date}
+          onChangeText={setDate}
+          placeholder={t('study.datePlaceholder')}
+          autoCapitalize="none"
+          autoCorrect={false}
+          error={dateError}
+        />
+        <Input
+          label={t('study.startTimeLabel')}
+          value={startTime}
+          onChangeText={setStartTime}
+          placeholder={t('study.startTimePlaceholder')}
+          autoCapitalize="none"
+          autoCorrect={false}
+          error={timeError}
+        />
+        <AppText tone="secondary">{t('study.timezoneHint')}</AppText>
+        {startInPast ? (
+          <AppText variant="caption" tone="danger">
+            {t('validation.sessionStartPast')}
+          </AppText>
+        ) : null}
         {error ? (
           <AppText variant="caption" tone="danger">
             {error}
@@ -66,7 +98,7 @@ export default function CreateStudySessionScreen() {
         <Button
           label={t('study.saveSession')}
           loading={loading}
-          disabled={!title.trim() || !topic.trim()}
+          disabled={!canSave}
           onPress={() => void handleSave()}
         />
       </View>

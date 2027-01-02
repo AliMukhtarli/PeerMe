@@ -1,5 +1,6 @@
 import { getSupabaseClient } from '@/lib/supabase';
 import type { StudySession } from '@/types/database';
+import { isFutureIsoTimestamp } from '@/utils/bakuDateTime';
 
 export async function fetchStudySessions(): Promise<StudySession[]> {
   const supabase = getSupabaseClient();
@@ -45,6 +46,14 @@ export async function createStudySession(input: {
   locationLabel?: string;
   startsAt: string;
 }): Promise<StudySession> {
+  if (!input.startsAt.trim()) {
+    throw new Error('validation.sessionStartRequired');
+  }
+
+  if (!isFutureIsoTimestamp(input.startsAt)) {
+    throw new Error('validation.sessionStartPast');
+  }
+
   const supabase = getSupabaseClient();
   const { data, error } = await supabase
     .from('study_sessions')
