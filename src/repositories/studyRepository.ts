@@ -72,19 +72,29 @@ export async function createStudySession(input: {
     throw error;
   }
 
-  const { error: memberError } = await supabase.from('study_session_members').insert({
-    session_id: data.id,
-    user_id: input.hostId,
-  });
-
-  if (memberError) {
-    throw memberError;
-  }
-
   return data;
 }
 
+function getPostgrestErrorCode(error: unknown): string | undefined {
+  if (typeof error === 'object' && error !== null && 'code' in error) {
+    const code = (error as { code?: unknown }).code;
+    return typeof code === 'string' ? code : undefined;
+  }
+
+  return undefined;
+}
+
 export async function joinStudySession(sessionId: string, userId: string): Promise<void> {
+  const session = await fetchStudySession(sessionId);
+
+  if (!session) {
+    throw new Error('errors.sessionMissing');
+  }
+
+  if (session.status !== 'scheduled' && session.status !== 'active') {
+    throw new Error('errors.sessionClosed');
+  }
+
   const supabase = getSupabaseClient();
   const { error } = await supabase.from('study_session_members').insert({
     session_id: sessionId,
@@ -92,7 +102,45 @@ export async function joinStudySession(sessionId: string, userId: string): Promi
   });
 
   if (error) {
+    const code = getPostgrestErrorCode(error);
+
+    if (code === '23505') {
+      throw new Error('errors.duplicateJoin');
+    }
+
+    if (code === '42501') {
+      throw new Error('errors.sessionClosed');
+    }
+
     throw error;
+  }
+}
+
+export async function leaveStudySession(sessionId: string): Promise<void> {
+  const supabase = getSupabaseClient();
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+
+  if (authError) {
+    throw authError;
+  }
+
+  if (!authData.user?.id) {
+    throw new Error('errors.leaveSession');
+  }
+
+  const { data, error } = await supabase
+    .from('study_session_members')
+    .delete()
+    .eq('session_id', sessionId)
+    .eq('user_id', authData.user.id)
+    .select('session_id');
+
+  if (error) {
+    throw error;
+  }
+
+  if (!data?.length) {
+    throw new Error('errors.leaveSession');
   }
 }
 

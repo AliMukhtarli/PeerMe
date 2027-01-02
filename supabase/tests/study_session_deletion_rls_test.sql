@@ -85,15 +85,10 @@ values (
 );
 
 insert into public.study_session_members (session_id, user_id)
-values
-  (
-    'aaaaaaaa-0007-4000-8000-000000000007',
-    '11111111-1111-1111-1111-111111111111'
-  ),
-  (
-    'aaaaaaaa-0007-4000-8000-000000000007',
-    '22222222-2222-2222-2222-222222222222'
-  );
+values (
+  'aaaaaaaa-0007-4000-8000-000000000007',
+  '22222222-2222-2222-2222-222222222222'
+);
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', true);

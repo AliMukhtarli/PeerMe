@@ -16,6 +16,7 @@ import {
   fetchStudySession,
   fetchStudySessionMemberIds,
   joinStudySession,
+  leaveStudySession,
 } from '@/repositories/studyRepository';
 import type { Profile, StudySession } from '@/types/database';
 import { useTheme } from '@/theme';
@@ -39,6 +40,8 @@ export default function StudySessionScreen() {
   const [memberIds, setMemberIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [joining, setJoining] = useState(false);
+  const [confirmingLeave, setConfirmingLeave] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -104,6 +107,7 @@ export default function StudySessionScreen() {
 
     setJoining(true);
     setError(null);
+    setSuccess(null);
 
     try {
       await joinStudySession(id, user.id);
@@ -113,6 +117,29 @@ export default function StudySessionScreen() {
       setError(localizeError(joinError, t, 'errors.joinSession'));
     } finally {
       setJoining(false);
+    }
+  }
+
+  async function handleLeave() {
+    if (!id || !user?.id || session?.host_id === user.id) {
+      return;
+    }
+
+    setLeaving(true);
+    setError(null);
+    setSuccess(null);
+
+    try {
+      await leaveStudySession(id);
+      setSuccess(t('study.left'));
+      setConfirmingLeave(false);
+      setLoading(true);
+      setReloadKey((value) => value + 1);
+    } catch (leaveError) {
+      setError(localizeError(leaveError, t, 'errors.leaveSession'));
+      setConfirmingLeave(false);
+    } finally {
+      setLeaving(false);
     }
   }
 
@@ -139,6 +166,10 @@ export default function StudySessionScreen() {
 
   const alreadyJoined = Boolean(user?.id && memberIds.includes(user.id));
   const isHost = Boolean(user?.id && session?.host_id === user.id);
+  const canJoin = Boolean(
+    session && !alreadyJoined && (session.status === 'scheduled' || session.status === 'active'),
+  );
+  const canLeave = Boolean(alreadyJoined && !isHost);
   const statusKey = session ? STATUS_KEYS[session.status] : undefined;
 
   return (
@@ -180,9 +211,38 @@ export default function StudySessionScreen() {
             )}
             {alreadyJoined ? (
               <Badge label={t('study.youJoined')} tone="success" />
-            ) : (
+            ) : canJoin ? (
               <Button label={t('study.join')} loading={joining} onPress={() => void handleJoin()} />
-            )}
+            ) : null}
+            {canLeave ? (
+              confirmingLeave ? (
+                <View style={{ gap: spacing.sm }}>
+                  <AppText tone="secondary">{t('study.leaveConfirmBody')}</AppText>
+                  <Button
+                    label={t('study.confirmLeave')}
+                    variant="secondary"
+                    loading={leaving}
+                    onPress={() => void handleLeave()}
+                  />
+                  <Button
+                    label={t('study.cancelLeave')}
+                    variant="ghost"
+                    disabled={leaving}
+                    onPress={() => setConfirmingLeave(false)}
+                  />
+                </View>
+              ) : (
+                <Button
+                  label={t('study.leave')}
+                  variant="secondary"
+                  onPress={() => {
+                    setError(null);
+                    setSuccess(null);
+                    setConfirmingLeave(true);
+                  }}
+                />
+              )
+            ) : null}
             {error ? (
               <AppText variant="caption" tone="danger">
                 {error}
