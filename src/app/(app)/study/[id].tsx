@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
@@ -11,7 +11,12 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/ui/Feedback';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useI18n, type TranslationKey } from '@/i18n';
 import { fetchProfile } from '@/repositories/profileRepository';
-import { fetchStudySession, fetchStudySessionMemberIds, joinStudySession } from '@/repositories/studyRepository';
+import {
+  deleteStudySession,
+  fetchStudySession,
+  fetchStudySessionMemberIds,
+  joinStudySession,
+} from '@/repositories/studyRepository';
 import type { Profile, StudySession } from '@/types/database';
 import { useTheme } from '@/theme';
 import { localizeError } from '@/utils/errors';
@@ -34,7 +39,10 @@ export default function StudySessionScreen() {
   const [memberIds, setMemberIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [joining, setJoining] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
@@ -108,13 +116,35 @@ export default function StudySessionScreen() {
     }
   }
 
+  async function handleDelete() {
+    if (!id || !user?.id || session?.host_id !== user.id) {
+      return;
+    }
+
+    setDeleting(true);
+    setError(null);
+    setSuccess(null);
+
+    try {
+      await deleteStudySession(id);
+      setSuccess(t('study.deleted'));
+      router.replace('/study');
+    } catch (deleteError) {
+      setError(localizeError(deleteError, t, 'errors.deleteSession'));
+      setConfirmingDelete(false);
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   const alreadyJoined = Boolean(user?.id && memberIds.includes(user.id));
+  const isHost = Boolean(user?.id && session?.host_id === user.id);
   const statusKey = session ? STATUS_KEYS[session.status] : undefined;
 
   return (
     <Screen title={session?.title ?? t('study.sessionFallback')} subtitle={t('study.sessionSubtitle')}>
       {loading ? <LoadingState label={t('study.loadingSession')} /> : null}
-      {error ? (
+      {error && !session ? (
         <ErrorState
           title={t('study.sessionUnavailable')}
           description={error}
@@ -153,6 +183,40 @@ export default function StudySessionScreen() {
             ) : (
               <Button label={t('study.join')} loading={joining} onPress={() => void handleJoin()} />
             )}
+            {error ? (
+              <AppText variant="caption" tone="danger">
+                {error}
+              </AppText>
+            ) : null}
+            {success ? <AppText tone="success">{success}</AppText> : null}
+            {isHost ? (
+              confirmingDelete ? (
+                <View style={{ gap: spacing.sm }}>
+                  <AppText tone="secondary">{t('study.deleteConfirmBody')}</AppText>
+                  <Button
+                    label={t('study.confirmDelete')}
+                    variant="danger"
+                    loading={deleting}
+                    onPress={() => void handleDelete()}
+                  />
+                  <Button
+                    label={t('study.cancelDelete')}
+                    variant="secondary"
+                    disabled={deleting}
+                    onPress={() => setConfirmingDelete(false)}
+                  />
+                </View>
+              ) : (
+                <Button
+                  label={t('study.delete')}
+                  variant="danger"
+                  onPress={() => {
+                    setError(null);
+                    setConfirmingDelete(true);
+                  }}
+                />
+              )
+            ) : null}
           </View>
         </Card>
       ) : null}

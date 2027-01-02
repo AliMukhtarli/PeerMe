@@ -86,3 +86,16 @@ export async function joinStudySession(sessionId: string, userId: string): Promi
     throw error;
   }
 }
+
+export async function deleteStudySession(sessionId: string): Promise<void> {
+  const supabase = getSupabaseClient();
+  const { data, error } = await supabase.from('study_sessions').delete().eq('id', sessionId).select('id');
+
+  if (error) {
+    throw error;
+  }
+
+  if (!data?.length) {
+    throw new Error('errors.deleteSession');
+  }
+}
