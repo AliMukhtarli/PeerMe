@@ -21,6 +21,8 @@ export const az: TranslationTree = {
     appearance: 'Görünüş',
   },
   theme: {
+    light: 'İşıqlı',
+    dark: 'Qaranlıq',
     toLight: 'İşıqlı rejimə keç',
     toDark: 'Qaranlıq rejimə keç',
   },

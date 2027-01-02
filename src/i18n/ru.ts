@@ -21,6 +21,8 @@ export const ru: TranslationTree = {
     appearance: 'Оформление',
   },
   theme: {
+    light: 'Светлая',
+    dark: 'Тёмная',
     toLight: 'Переключить на светлую тему',
     toDark: 'Переключить на тёмную тему',
   },

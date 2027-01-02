@@ -8,6 +8,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { AppearanceSelector } from '@/components/ui/AppearanceSelector';
 import { LanguageSelector } from '@/components/ui/LanguageSelector';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useI18n } from '@/i18n';
@@ -89,7 +90,10 @@ export function ProfileHome() {
         </View>
       </Card>
       <Card>
-        <LanguageSelector />
+        <View style={{ gap: spacing.md }}>
+          <LanguageSelector />
+          <AppearanceSelector />
+        </View>
       </Card>
       {error ? (
         <AppText tone="danger" variant="caption">

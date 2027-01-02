@@ -4,8 +4,6 @@ import { Platform, Pressable, View } from 'react-native';
 
 import { BrandMark } from '@/components/layout/BrandMark';
 import { AppText } from '@/components/ui/AppText';
-import { LanguageSelector } from '@/components/ui/LanguageSelector';
-import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { useI18n, type TranslationKey } from '@/i18n';
 import { sidebarWidth, useTheme } from '@/theme';
 
@@ -91,13 +89,6 @@ export function DesktopSidebar() {
             </Pressable>
           );
         })}
-      </View>
-      <View style={{ marginTop: 'auto', gap: spacing.sm }}>
-        <LanguageSelector />
-        <AppText variant="caption" tone="secondary">
-          {t('nav.appearance')}
-        </AppText>
-        <ThemeToggle />
       </View>
     </View>
   );

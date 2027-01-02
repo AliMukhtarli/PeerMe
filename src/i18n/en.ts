@@ -19,6 +19,8 @@ export const en = {
     appearance: 'Appearance',
   },
   theme: {
+    light: 'Light',
+    dark: 'Dark',
     toLight: 'Switch to light mode',
     toDark: 'Switch to dark mode',
   },

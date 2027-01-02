@@ -3,7 +3,6 @@ import { Platform, ScrollView, View, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/ui/AppText';
-import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { useBreakpoint } from '@/hooks/useBreakpoint';
 import { maxContentWidth, useTheme } from '@/theme';
 
@@ -51,7 +50,6 @@ export function Screen({
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
           {headerRight}
-          {showSidebar ? null : <ThemeToggle />}
         </View>
       </View>
     ) : null;
