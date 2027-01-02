@@ -137,5 +137,9 @@ export function isFutureIsoTimestamp(value: string, now = Date.now()): boolean {
 }
 
 export function formatDateTimeInBaku(value: string | Date, locale: string): string {
-  return new Date(value).toLocaleString(locale, { timeZone: STUDY_SESSION_TIME_ZONE });
+  return new Date(value).toLocaleString(locale, {
+    timeZone: STUDY_SESSION_TIME_ZONE,
+    hour12: false,
+    hourCycle: 'h23',
+  });
 }

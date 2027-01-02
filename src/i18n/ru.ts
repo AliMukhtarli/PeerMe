@@ -309,6 +309,8 @@ export const ru: TranslationTree = {
     startTimeLabel: 'Время начала',
     startTimePlaceholder: 'HH:mm',
     selectTime: 'Выберите время начала',
+    hourLabel: 'Час (00–23)',
+    minuteLabel: 'Минута (00–59)',
     timezoneHint: 'Дата и время указываются по азербайджанскому времени (Asia/Baku).',
     selectedDateTime: 'Начало: {time}',
     dateTimeUnset: 'Выберите дату и время начала.',

@@ -2,6 +2,7 @@ import { createElement } from 'react';
 import { View } from 'react-native';
 
 import { AppText } from '@/components/ui/AppText';
+import { StudySessionTimePicker } from '@/features/study/StudySessionTimePicker';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme';
 import { getTypography, minTouchTarget } from '@/theme/tokens';
@@ -56,20 +57,7 @@ export function StudySessionDateTimeFields({
           style: inputStyle,
         })}
       </View>
-      <View style={{ gap: spacing.xs }}>
-        <AppText variant="label" tone="secondary">
-          {t('study.startTimeLabel')}
-        </AppText>
-        {createElement('input', {
-          type: 'time',
-          value: startTime,
-          step: 60,
-          lang: locale,
-          'aria-label': t('study.startTimeLabel'),
-          onChange: (event: { target: { value: string } }) => onTimeChange(event.target.value.slice(0, 5)),
-          style: inputStyle,
-        })}
-      </View>
+      <StudySessionTimePicker startTime={startTime} onTimeChange={onTimeChange} />
     </View>
   );
 }

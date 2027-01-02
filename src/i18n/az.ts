@@ -309,6 +309,8 @@ export const az: TranslationTree = {
     startTimeLabel: 'Başlama vaxtı',
     startTimePlaceholder: 'HH:mm',
     selectTime: 'Başlama vaxtını seçin',
+    hourLabel: 'Saat (00–23)',
+    minuteLabel: 'Dəqiqə (00–59)',
     timezoneHint: 'Tarix və vaxt Azərbaycan vaxtı ilə göstərilir (Asia/Baku).',
     selectedDateTime: 'Başlayır: {time}',
     dateTimeUnset: 'Tarix və başlama vaxtını seçin.',

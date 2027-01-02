@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 
 import { AppText } from '@/components/ui/AppText';
+import { StudySessionTimePicker } from '@/features/study/StudySessionTimePicker';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme';
 import { minTouchTarget } from '@/theme/tokens';
@@ -34,7 +35,7 @@ export function StudySessionDateTimeFields({
 }: StudySessionDateTimeFieldsProps) {
   const { colors, radius, spacing, scheme } = useTheme();
   const { t, locale } = useI18n();
-  const [openPicker, setOpenPicker] = useState<'date' | 'time' | null>(null);
+  const [openPicker, setOpenPicker] = useState<'date' | null>(null);
   const today = getBakuTodayDate();
   const fallbackTime = startTime || '12:00';
   const fallbackDate = date || today;
@@ -55,7 +56,7 @@ export function StudySessionDateTimeFields({
     return pickerDateFromBakuWallClock(today, '00:00');
   }, [today]);
 
-  function applyPickedValue(mode: 'date' | 'time', selected: Date) {
+  function applyPickedDate(selected: Date) {
     const parts =
       Platform.OS === 'ios' ? getBakuDateTimeParts(selected) : bakuWallClockFromPickerDate(selected);
 
@@ -63,11 +64,7 @@ export function StudySessionDateTimeFields({
       return;
     }
 
-    if (mode === 'date') {
-      onDateChange(parts.date);
-    } else {
-      onTimeChange(parts.time);
-    }
+    onDateChange(parts.date);
   }
 
   const fieldStyle = {
@@ -105,7 +102,7 @@ export function StudySessionDateTimeFields({
             themeVariant={scheme}
             accentColor={colors.primary}
             onValueChange={(_event, selected) => {
-              applyPickedValue('date', selected);
+              applyPickedDate(selected);
               if (Platform.OS === 'android') {
                 setOpenPicker(null);
               }
@@ -115,40 +112,7 @@ export function StudySessionDateTimeFields({
         ) : null}
       </View>
 
-      <View style={{ gap: spacing.xs }}>
-        <AppText variant="label" tone="secondary">
-          {t('study.startTimeLabel')}
-        </AppText>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('study.startTimeLabel')}
-          onPress={() => setOpenPicker((current) => (current === 'time' ? null : 'time'))}
-          style={fieldStyle}>
-          <AppText tone={startTime ? 'primary' : 'secondary'}>
-            {startTime || t('study.selectTime')}
-          </AppText>
-        </Pressable>
-        {openPicker === 'time' ? (
-          <DateTimePicker
-            value={pickerValue}
-            mode="time"
-            display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-            presentation={Platform.OS === 'android' ? 'dialog' : 'inline'}
-            is24Hour
-            locale={pickerLocale(locale)}
-            timeZoneName={STUDY_SESSION_TIME_ZONE}
-            themeVariant={scheme}
-            accentColor={colors.primary}
-            onValueChange={(_event, selected) => {
-              applyPickedValue('time', selected);
-              if (Platform.OS === 'android') {
-                setOpenPicker(null);
-              }
-            }}
-            onDismiss={() => setOpenPicker(null)}
-          />
-        ) : null}
-      </View>
+      <StudySessionTimePicker startTime={startTime} onTimeChange={onTimeChange} />
     </View>
   );
 }

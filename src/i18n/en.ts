@@ -307,6 +307,8 @@ export const en = {
     startTimeLabel: 'Start time',
     startTimePlaceholder: 'HH:mm',
     selectTime: 'Select start time',
+    hourLabel: 'Hour (00–23)',
+    minuteLabel: 'Minute (00–59)',
     timezoneHint: 'Date and time use Azerbaijan time (Asia/Baku).',
     selectedDateTime: 'Starts {time}',
     dateTimeUnset: 'Select a date and start time.',
