@@ -7,16 +7,17 @@ import { AppText } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { StudySessionDateTimeFields } from '@/features/study/StudySessionDateTimeFields';
 import { useI18n } from '@/i18n';
 import { createStudySession } from '@/repositories/studyRepository';
 import { useTheme } from '@/theme';
-import { bakuDateTimeToUtcIso, isFutureIsoTimestamp, parseBakuDate, parseBakuTime } from '@/utils/bakuDateTime';
+import { bakuDateTimeToUtcIso, isFutureIsoTimestamp } from '@/utils/bakuDateTime';
 import { localizeError } from '@/utils/errors';
 
 export default function CreateStudySessionScreen() {
   const { user } = useAuth();
   const { spacing } = useTheme();
-  const { t } = useI18n();
+  const { t, formatDateTime } = useI18n();
   const [title, setTitle] = useState('');
   const [topic, setTopic] = useState('');
   const [location, setLocation] = useState('');
@@ -25,8 +26,6 @@ export default function CreateStudySessionScreen() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const dateError = date.trim() && !parseBakuDate(date) ? t('validation.sessionDateInvalid') : undefined;
-  const timeError = startTime.trim() && !parseBakuTime(startTime) ? t('validation.sessionTimeInvalid') : undefined;
   const startsAt = useMemo(() => bakuDateTimeToUtcIso(date, startTime), [date, startTime]);
   const startInPast = Boolean(startsAt && !isFutureIsoTimestamp(startsAt));
   const canSave = Boolean(title.trim() && topic.trim() && startsAt && !startInPast);
@@ -66,25 +65,18 @@ export default function CreateStudySessionScreen() {
           onChangeText={setLocation}
           placeholder={t('study.locationPlaceholder')}
         />
-        <Input
-          label={t('study.dateLabel')}
-          value={date}
-          onChangeText={setDate}
-          placeholder={t('study.datePlaceholder')}
-          autoCapitalize="none"
-          autoCorrect={false}
-          error={dateError}
-        />
-        <Input
-          label={t('study.startTimeLabel')}
-          value={startTime}
-          onChangeText={setStartTime}
-          placeholder={t('study.startTimePlaceholder')}
-          autoCapitalize="none"
-          autoCorrect={false}
-          error={timeError}
+        <StudySessionDateTimeFields
+          date={date}
+          startTime={startTime}
+          onDateChange={setDate}
+          onTimeChange={setStartTime}
         />
         <AppText tone="secondary">{t('study.timezoneHint')}</AppText>
+        <AppText tone={startsAt ? 'primary' : 'secondary'}>
+          {startsAt
+            ? t('study.selectedDateTime', { time: formatDateTime(startsAt) })
+            : t('study.dateTimeUnset')}
+        </AppText>
         {startInPast ? (
           <AppText variant="caption" tone="danger">
             {t('validation.sessionStartPast')}

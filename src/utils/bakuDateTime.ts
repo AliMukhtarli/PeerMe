@@ -57,7 +57,11 @@ export function parseBakuTime(value: string): ClockTime | null {
   return { hour, minute };
 }
 
-function bakuPartsFromInstant(instant: Date): { date: string; time: string } | null {
+function pad(value: number): string {
+  return String(value).padStart(2, '0');
+}
+
+export function getBakuDateTimeParts(instant: Date): { date: string; time: string } | null {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: STUDY_SESSION_TIME_ZONE,
     year: 'numeric',
@@ -79,6 +83,33 @@ function bakuPartsFromInstant(instant: Date): { date: string; time: string } | n
   };
 }
 
+export function getBakuTodayDate(now = new Date()): string {
+  return getBakuDateTimeParts(now)?.date ?? now.toISOString().slice(0, 10);
+}
+
+export function pickerDateFromBakuWallClock(dateValue: string, timeValue: string): Date {
+  const date = parseBakuDate(dateValue);
+  const time = parseBakuTime(timeValue) ?? { hour: 0, minute: 0 };
+
+  if (!date) {
+    return new Date();
+  }
+
+  return new Date(date.year, date.month - 1, date.day, time.hour, time.minute, 0, 0);
+}
+
+export function bakuWallClockFromPickerDate(value: Date): { date: string; time: string } {
+  return {
+    date: `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`,
+    time: `${pad(value.getHours())}:${pad(value.getMinutes())}`,
+  };
+}
+
+export function bakuInstantFromWallClock(dateValue: string, timeValue: string): Date | null {
+  const iso = bakuDateTimeToUtcIso(dateValue, timeValue);
+  return iso ? new Date(iso) : null;
+}
+
 export function bakuDateTimeToUtcIso(dateValue: string, timeValue: string): string | null {
   const date = parseBakuDate(dateValue);
   const time = parseBakuTime(timeValue);
@@ -92,7 +123,7 @@ export function bakuDateTimeToUtcIso(dateValue: string, timeValue: string): stri
     return null;
   }
 
-  const roundTrip = bakuPartsFromInstant(instant);
+  const roundTrip = getBakuDateTimeParts(instant);
   if (!roundTrip || roundTrip.date !== dateValue.trim() || roundTrip.time !== timeValue.trim()) {
     return null;
   }
